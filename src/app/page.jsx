@@ -31,14 +31,14 @@ export default function Home() {
     try { localStorage.setItem("nx-projects", JSON.stringify(items)); } catch {}
   }
 
-  async function generate() {
-    if (!prompt.trim() || busy) return;
+  async function generate(requestMode = mode, requestPrompt = prompt) {
+    if (!requestPrompt.trim() || busy) return;
     setBusy(true); setError(""); setResult("");
     try {
       const response = await fetch("/api/generate", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ mode, prompt })
+        body: JSON.stringify({ mode: requestMode, prompt: requestPrompt })
       });
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || "Ошибка генерации.");
