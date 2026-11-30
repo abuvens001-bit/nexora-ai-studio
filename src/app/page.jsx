@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 
 const nav = [
-  ["Overview", "Обзор"], ["Video Studio", "Video Studio"], ["Script Studio", "Сценарии"], ["Research Lab", "Исследования"],
+  ["Overview", "Обзор"], ["Video Studio", "Video Studio"], ["Script Studio", "Сценарии"], ["Research Lab", "Исследования"], ["YouTube Intelligence", "YouTube Intelligence"],
   ["Projects", "Проекты"], ["Security", "Безопасность"]
 ];
 const modes = [
@@ -19,7 +19,19 @@ export default function Home() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [projects, setProjects] = useState([]);
-  const [ready, setReady] = useState(false);\n  const [videoTopic, setVideoTopic] = useState("");\n  const [videoFormat, setVideoFormat] = useState("16:9");\n  const [videoLength, setVideoLength] = useState("3 минуты");\n  const [visualPrompt, setVisualPrompt] = useState("");\n  const [imageBusy, setImageBusy] = useState(false);\n  const [imageError, setImageError] = useState("");\n  const [generatedImage, setGeneratedImage] = useState("");
+  const [ready, setReady] = useState(false);
+  const [videoTopic, setVideoTopic] = useState("");
+  const [videoFormat, setVideoFormat] = useState("16:9");
+  const [videoLength, setVideoLength] = useState("3 минуты");
+  const [visualPrompt, setVisualPrompt] = useState("");
+  const [imageBusy, setImageBusy] = useState(false);
+  const [imageError, setImageError] = useState("");
+  const [generatedImage, setGeneratedImage] = useState("");
+  const [ytItems, setYtItems] = useState([]);
+  const [ytBusy, setYtBusy] = useState(false);
+  const [ytError, setYtError] = useState("");
+  const [ytUpdated, setYtUpdated] = useState("");
+  const [ytChannel, setYtChannel] = useState("");
 
   useEffect(() => {
     try { setProjects(JSON.parse(localStorage.getItem("nx-projects") || "[]")); } catch {}
@@ -48,7 +60,19 @@ export default function Home() {
     } finally { setBusy(false); }
   }
 
-  async function generateKeyframe() {\n    if (!visualPrompt.trim() || imageBusy) return;\n    setImageBusy(true); setImageError(""); setGeneratedImage("");\n    try {\n      const response = await fetch("/api/image", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ prompt: visualPrompt }) });\n      const data = await response.json();\n      if (!response.ok) throw new Error(data.error || "Не удалось создать изображение.");\n      setGeneratedImage(data.image);\n    } catch (e) { setImageError(e.message || "Ошибка генерации изображения."); }\n    finally { setImageBusy(false); }\n  }\n\n  function save() {
+  async function generateKeyframe() {
+    if (!visualPrompt.trim() || imageBusy) return;
+    setImageBusy(true); setImageError(""); setGeneratedImage("");
+    try {
+      const response = await fetch("/api/image", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ prompt: visualPrompt }) });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || "Не удалось создать изображение.");
+      setGeneratedImage(data.image);
+    } catch (e) { setImageError(e.message || "Ошибка генерации изображения."); }
+    finally { setImageBusy(false); }
+  }
+
+  function save() {
     if (!result) return;
     const item = {
       id: Date.now(),
@@ -61,6 +85,18 @@ export default function Home() {
   }
 
   function remove(id) { persist(projects.filter(p => p.id !== id)); }
+
+  async function refreshYouTube() {
+    if (ytBusy) return;
+    setYtBusy(true); setYtError("");
+    try {
+      const response = await fetch("/api/youtube-intelligence", { cache: "no-store" });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || "Не удалось обновить ленту.");
+      setYtItems(data.items || []); setYtUpdated(new Date().toLocaleString("ru-RU"));
+    } catch (e) { setYtError(e.message || "Ошибка обновления."); }
+    finally { setYtBusy(false); }
+  }
 
   return (
     <div className="shell">
@@ -90,6 +126,17 @@ export default function Home() {
           </div>
         </section>}
 
+
+        {tab==="YouTube Intelligence" && <section className="workspace intelligence-workspace">
+          <div className="eyebrow">NEXORA / GLOBAL YOUTUBE BRAIN</div><h2>YouTube Intelligence Core</h2>
+          <p className="muted">Мониторинг официальных обновлений YouTube. Лента обновляется по запросу; это не потоковая телеметрия платформы.</p>
+          <div className="intel-toolbar"><span className="intel-status">● Официальный источник подключён</span><button className="primary" onClick={refreshYouTube} disabled={ytBusy}>{ytBusy?"Обновляю…":"Обновить сейчас ↻"}</button></div>
+          {ytUpdated && <p className="muted">Последнее обновление: {ytUpdated}</p>}{ytError && <div className="errorbox">{ytError}</div>}
+          <div className="intel-grid"><article><b>Platform Radar</b><p>Новости, функции, правила и объявления YouTube.</p></article><article><b>Creator Watch</b><p>Добавление каналов для отслеживания через их RSS-ленты будет следующим этапом.</p></article><article><b>Trend Signals</b><p>Публичная статистика и поиск трендов требуют отдельного доступа к YouTube Data API.</p></article></div>
+          <h3 className="intel-heading">Последние официальные публикации</h3>
+          {ytItems.length===0 ? <div className="empty">Нажми «Обновить сейчас», чтобы получить свежие публикации из официального блога YouTube.</div> : ytItems.map((item,i)=><article className="intel-item" key={item.link||i}><small>{item.date||"YouTube Official Blog"}</small><h3><a href={item.link} target="_blank" rel="noreferrer">{item.title}</a></h3><p>{item.summary}</p></article>)}
+          <p className="muted intel-foot">Важно: официальные публикации — надёжный источник изменений, но они не раскрывают внутренний алгоритм рекомендаций. Просмотры и CTR чужих каналов недоступны через публичные данные.</p>
+        </section>}
         {tab==="Overview" && <>
           <section className="hero"><div className="eyebrow">CREATE · EXPLORE · BUILD</div><h2>Идеи превращаются<br/><span>в открытия.</span></h2><p>Твоя рабочая среда для контента NEXORA: сценарии, исследования и творческие проекты.</p><button className="primary" onClick={()=>setTab("Video Studio")}>Открыть Video Studio →</button></section>
           <div className="cards"><article><small>00 / PRODUCE</small><h3>Video Studio</h3><p>Сценарии, раскадровки и AI-визуальные кадры.</p><button onClick={()=>setTab("Video Studio")}>Открыть →</button></article><article><small>01 / CREATE</small><h3>Script Studio</h3><p>Сценарии, идеи, заголовки и тексты.</p><button onClick={()=>setTab("Script Studio")}>Открыть →</button></article><article><small>02 / DISCOVER</small><h3>Research Lab</h3><p>Разбор тем, фактов и исследовательских заметок.</p><button onClick={()=>setTab("Research Lab")}>Открыть →</button></article><article><small>03 / ORGANIZE</small><h3>Projects</h3><p>Сохранённые материалы на этом устройстве.</p><button onClick={()=>setTab("Projects")}>Открыть →</button></article></div>
