@@ -21,8 +21,8 @@ export default function Home() {
   const [projects, setProjects] = useState([]);
   const [ready, setReady] = useState(false);
   const [videoTopic, setVideoTopic] = useState("");
-  const [videoFormat, setVideoFormat] = useState("16:9");
-  const [videoLength, setVideoLength] = useState("3 минуты");
+  const [videoFormat, setVideoFormat] = useState("9:16");
+  const [videoLength, setVideoLength] = useState("45–60 секунд");
   const [visualPrompt, setVisualPrompt] = useState("");
   const [imageBusy, setImageBusy] = useState(false);
   const [imageError, setImageError] = useState("");
@@ -116,12 +116,12 @@ export default function Home() {
         <header><div><div className="eyebrow">NEXORA / WORKSPACE</div><h1>{nav.find(x=>x[0]===tab)?.[1] || "Обзор"}</h1></div><div className="badge">● ЛИЧНАЯ СТУДИЯ</div></header>
 
         {tab==="Video Studio" && <section className="workspace video-workspace">
-          <div className="eyebrow">NEXORA / AI VIDEO PIPELINE</div><h2>Создай видеопроект</h2>
-          <p className="muted">Собери сценарий, раскадровку и визуальные кадры. Генерация изображений работает через Cloudflare Workers AI; генерация полноценных видеоклипов пока не подключена.</p>
+          <div className="eyebrow">NEXORA / AI VIDEO PIPELINE</div><h2>Создай YouTube Shorts</h2>
+          <p className="muted">Подготовь понятное техническое задание для человека, который будет собирать ролик: сценарий, таймкоды, кадры, текст на экране, звук и монтаж. Автоматическую сборку видео пока не запускаем.</p>
           <label className="fieldlabel" htmlFor="video-topic">ТЕМА ВИДЕО</label>
           <textarea id="video-topic" value={videoTopic} onChange={e=>setVideoTopic(e.target.value)} maxLength={5000} placeholder="Например: Что скрывается под ледяной поверхностью Европы — спутника Юпитера?"/>
-          <div className="video-options"><div><label className="fieldlabel">ФОРМАТ</label><select value={videoFormat} onChange={e=>setVideoFormat(e.target.value)}><option value="16:9">YouTube · 16:9</option><option value="9:16">Shorts · 9:16</option></select></div><div><label className="fieldlabel">ДЛИТЕЛЬНОСТЬ</label><select value={videoLength} onChange={e=>setVideoLength(e.target.value)}><option>30–60 секунд</option><option>90 секунд</option><option>3 минуты</option><option>5 минут</option><option>8–10 минут</option></select></div></div>
-          <button className="primary video-create" disabled={busy||!videoTopic.trim()} onClick={()=>{const request=`Создай production-ready видеопроект NEXORA. Тема: ${videoTopic}. Формат кадра: ${videoFormat}. Длительность: ${videoLength}. Составь сценарий диктора, сцены с таймкодами, экранный текст, подробные англоязычные промпты для каждого кадра, ракурсы, движение камеры, свет, переходы, звук и монтажный план. Не выдумывай факты.`;setPrompt(request);generate("video",request);}}> {busy?"Создаю план…":"Создать сценарий и раскадровку →"} </button>
+          <div className="video-options"><div><label className="fieldlabel">ФОРМАТ</label><select value={videoFormat} onChange={e=>setVideoFormat(e.target.value)}><option value="9:16">YouTube Shorts · 9:16</option><option value="16:9">Обычное видео · 16:9</option></select></div><div><label className="fieldlabel">ДЛИТЕЛЬНОСТЬ</label><select value={videoLength} onChange={e=>setVideoLength(e.target.value)}><option>30 секунд</option><option>45–60 секунд</option><option>до 90 секунд</option></select></div></div>
+          <button className="primary video-create" disabled={busy||!videoTopic.trim()} onClick={()=>{const request=`Создай подробное, готовое к ручному производству техническое задание для автора/монтажёра NEXORA YouTube Shorts. Тема: ${videoTopic}. Формат кадра: ${videoFormat}. Длительность: ${videoLength}. Цель — удержать внимание и побудить зрителя подписаться или оставить осмысленный комментарий, без манипуляций и ложного кликбейта. Дай: сильный хук в первые 1–2 секунды; полный естественный текст диктора; покадровую раскадровку с таймкодами; что именно должен сделать человек при создании каждого кадра; экранные надписи; англоязычные промпты для визуалов; ракурс и движение камеры; музыку и звуковые эффекты; монтажные указания; финальный призыв к действию; список фактов и источников, которые нужно проверить перед публикацией. Не генерируй видео автоматически и не утверждай, что медиа уже созданы. Не выдумывай факты.`;setPrompt(request);generate("video",request);}}> {busy?"Создаю план…":"Создать сценарий и раскадровку →"} </button>
           {error && <div className="errorbox">{error}</div>}
           {result && <div className="result"><div className="resulthead"><b>VIDEO BLUEPRINT</b><button onClick={save}>Сохранить проект</button></div><pre>{result}</pre><button onClick={()=>navigator.clipboard?.writeText(result)}>Копировать раскадровку</button></div>}
           <div className="keyframe-box"><div className="eyebrow">AI KEYFRAME GENERATOR</div><h3>Создать визуальный кадр</h3><p className="muted">FLUX.1 schnell · Cloudflare Workers AI. Бесплатный дневной лимит аккаунта Cloudflare ограничен.</p>
@@ -149,13 +149,13 @@ export default function Home() {
         </section>}
         {tab==="Overview" && <>
           <section className="hero"><div className="eyebrow">CREATE · EXPLORE · BUILD</div><h2>Идеи превращаются<br/><span>в открытия.</span></h2><p>Твоя рабочая среда для контента NEXORA: сценарии, исследования и творческие проекты.</p><button className="primary" onClick={()=>setTab("Video Studio")}>Открыть Video Studio →</button></section>
-          <div className="cards"><article><small>00 / PRODUCE</small><h3>Video Studio</h3><p>Сценарии, раскадровки и AI-визуальные кадры.</p><button onClick={()=>setTab("Video Studio")}>Открыть →</button></article><article><small>01 / CREATE</small><h3>Script Studio</h3><p>Сценарии, идеи, заголовки и тексты.</p><button onClick={()=>setTab("Script Studio")}>Открыть →</button></article><article><small>02 / DISCOVER</small><h3>Research Lab</h3><p>Разбор тем, фактов и исследовательских заметок.</p><button onClick={()=>setTab("Research Lab")}>Открыть →</button></article><article><small>03 / ORGANIZE</small><h3>Projects</h3><p>Сохранённые материалы на этом устройстве.</p><button onClick={()=>setTab("Projects")}>Открыть →</button></article></div>
+          <div className="cards"><article><small>00 / PRODUCE</small><h3>Video Studio</h3><p>Сценарии и подробные задания для создания Shorts.</p><button onClick={()=>setTab("Video Studio")}>Открыть →</button></article><article><small>01 / CREATE</small><h3>Script Studio</h3><p>Сценарии, идеи, заголовки и тексты.</p><button onClick={()=>setTab("Script Studio")}>Открыть →</button></article><article><small>02 / DISCOVER</small><h3>Research Lab</h3><p>Разбор тем, фактов и исследовательских заметок.</p><button onClick={()=>setTab("Research Lab")}>Открыть →</button></article><article><small>03 / ORGANIZE</small><h3>Projects</h3><p>Сохранённые материалы на этом устройстве.</p><button onClick={()=>setTab("Projects")}>Открыть →</button></article></div>
         </>}
 
         {(tab==="Script Studio" || tab==="Research Lab") && <section className="workspace">
           <div className="eyebrow">AI GENERATION</div><h2>{tab==="Research Lab"?"Исследуй тему":"Создай материал"}</h2>
           <label className="fieldlabel">РЕЖИМ РАБОТЫ</label><div className="modegrid">{modes.map(([key,label])=><button key={key} className={mode===key?"mode selected":"mode"} onClick={()=>setMode(key)}>{label}</button>)}</div>
-          <label className="fieldlabel" htmlFor="prompt">ТВОЙ ЗАПРОС</label><textarea id="prompt" value={prompt} onChange={e=>setPrompt(e.target.value)} maxLength={8000} placeholder="Например: создай сценарий YouTube Shorts на 45 секунд о пяти необычных фактах о космосе..."/>
+          <label className="fieldlabel" htmlFor="prompt">ТВОЙ ЗАПРОС</label><textarea id="prompt" value={prompt} onChange={e=>setPrompt(e.target.value)} maxLength={8000} placeholder="Например: создай сценарий YouTube Shorts на 45 секунд о необычном открытии в космосе..."/>
           <div className="actions"><small>{prompt.length}/8000</small><button className="primary" disabled={busy||!prompt.trim()} onClick={generate}>{busy?"Генерирую…":"Сгенерировать →"}</button></div>
           {error && <div className="errorbox">{error}</div>}
           {result && <div className="result"><div className="resulthead"><b>РЕЗУЛЬТАТ</b><button onClick={save}>Сохранить в проекты</button></div><pre>{result}</pre><button onClick={()=>navigator.clipboard?.writeText(result)}>Копировать текст</button></div>}
