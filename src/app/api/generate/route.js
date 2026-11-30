@@ -60,11 +60,13 @@ export async function POST(req) {
 
   const accountId = process.env.CLOUDFLARE_ACCOUNT_ID;
   const token = process.env.CLOUDFLARE_API_TOKEN;
-  const model = process.env.CLOUDFLARE_MODEL || "@cf/qwen/qwen3.8-27b";
+  // Use the active fast FP8 variant by default; it is intended for lower-latency generation.
+  const model = process.env.CLOUDFLARE_MODEL || "@cf/meta/llama-3.1-8b-instruct-fp8-fast";
   if (!accountId || !token) return error("AI пока не настроен: проверь CLOUDFLARE_ACCOUNT_ID и CLOUDFLARE_API_TOKEN в Vercel.", 503);
 
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), 25_000);
+  const startedAt = Date.now();
   try {
     const response = await fetch(
       `https://api.cloudflare.com/client/v4/accounts/${accountId}/ai/run/${model}`,
@@ -79,7 +81,7 @@ export async function POST(req) {
             { role: "system", content: instructions[mode] },
             { role: "user", content: prompt }
           ],
-          max_tokens: 1200,
+          max_tokens: 900,
           temperature: 0.7
         }),
         signal: controller.signal,
@@ -89,7 +91,11 @@ export async function POST(req) {
 
     const data = await response.json().catch(() => null);
     if (!response.ok || data?.success === false) {
-      console.error("Workers AI request failed", { status: response.status, errors: data?.errors });
+      console.error("Workers AI request failed", {
+        status: response.status,
+        errors: data?.errors,
+        elapsedMs: Date.now() - startedAt
+      });
       if (response.status === 401 || response.status === 403) return error("Cloudflare отклонил доступ. Проверь API-токен и разрешения Workers AI.", 502);
       if (response.status === 429) return error("У AI-провайдера временно достигнут лимит запросов.", 503);
       return error("Провайдер AI временно не смог обработать запрос.", 502);
@@ -97,10 +103,14 @@ export async function POST(req) {
 
     const text = data?.result?.response || data?.result?.output_text || data?.result?.choices?.[0]?.message?.content;
     if (typeof text !== "string" || !text.trim()) return error("AI вернул пустой ответ. Попробуй изменить запрос.", 502);
+    console.info("Workers AI request completed", { model, elapsedMs: Date.now() - startedAt });
     return NextResponse.json({ text: text.trim(), model }, { headers: { "Cache-Control": "no-store" } });
   } catch (err) {
-    if (err?.name === "AbortError") return error("AI отвечает слишком долго. Попробуй ещё раз позже.", 504);
-    console.error("Workers AI network error", err);
+    if (err?.name === "AbortError") {
+      console.error("Workers AI request timed out", { model, elapsedMs: Date.now() - startedAt });
+      return error("AI не успел ответить за 25 секунд. Попробуй более короткий запрос.", 504);
+    }
+    console.error("Workers AI network error", { model, elapsedMs: Date.now() - startedAt, message: err?.message });
     return error("Не удалось связаться с AI-провайдером.", 502);
   } finally {
     clearTimeout(timeout);
