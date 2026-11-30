@@ -32,6 +32,8 @@ export default function Home() {
   const [ytError, setYtError] = useState("");
   const [ytUpdated, setYtUpdated] = useState("");
   const [ytChannel, setYtChannel] = useState("");
+  const [ytSearch, setYtSearch] = useState("");
+  const [ytCategory, setYtCategory] = useState("Все");
 
   useEffect(() => {
     try { setProjects(JSON.parse(localStorage.getItem("nx-projects") || "[]")); } catch {}
@@ -86,6 +88,10 @@ export default function Home() {
 
   function remove(id) { persist(projects.filter(p => p.id !== id)); }
 
+  const visibleYtItems = ytItems.filter(item => `${item.title} ${item.summary}`.toLowerCase().includes(ytSearch.toLowerCase()));
+
+  useEffect(() => { if (tab === "YouTube Intelligence" && ytItems.length === 0 && !ytBusy && !ytError) refreshYouTube(); }, [tab]);
+
   async function refreshYouTube() {
     if (ytBusy) return;
     setYtBusy(true); setYtError("");
@@ -128,14 +134,18 @@ export default function Home() {
 
 
         {tab==="YouTube Intelligence" && <section className="workspace intelligence-workspace">
-          <div className="eyebrow">NEXORA / GLOBAL YOUTUBE BRAIN</div><h2>YouTube Intelligence Core</h2>
-          <p className="muted">Мониторинг официальных обновлений YouTube. Лента обновляется по запросу; это не потоковая телеметрия платформы.</p>
-          <div className="intel-toolbar"><span className="intel-status">● Официальный источник подключён</span><button className="primary" onClick={refreshYouTube} disabled={ytBusy}>{ytBusy?"Обновляю…":"Обновить сейчас ↻"}</button></div>
-          {ytUpdated && <p className="muted">Последнее обновление: {ytUpdated}</p>}{ytError && <div className="errorbox">{ytError}</div>}
-          <div className="intel-grid"><article><b>Platform Radar</b><p>Новости, функции, правила и объявления YouTube.</p></article><article><b>Creator Watch</b><p>Добавление каналов для отслеживания через их RSS-ленты будет следующим этапом.</p></article><article><b>Trend Signals</b><p>Публичная статистика и поиск трендов требуют отдельного доступа к YouTube Data API.</p></article></div>
-          <h3 className="intel-heading">Последние официальные публикации</h3>
-          {ytItems.length===0 ? <div className="empty">Нажми «Обновить сейчас», чтобы получить свежие публикации из официального блога YouTube.</div> : ytItems.map((item,i)=><article className="intel-item" key={item.link||i}><small>{item.date||"YouTube Official Blog"}</small><h3><a href={item.link} target="_blank" rel="noreferrer">{item.title}</a></h3><p>{item.summary}</p></article>)}
-          <p className="muted intel-foot">Важно: официальные публикации — надёжный источник изменений, но они не раскрывают внутренний алгоритм рекомендаций. Просмотры и CTR чужих каналов недоступны через публичные данные.</p>
+          <div className="intel-topline"><div><div className="eyebrow">NEXORA / CREATOR INTELLIGENCE</div><h2>YouTube Intelligence</h2><p className="muted">Важные обновления платформы и инструменты для принятия решений по контенту NEXORA.</p></div><div className="intel-live"><i/> ОФИЦИАЛЬНЫЙ ИСТОЧНИК</div></div>
+          <div className="intel-toolbar"><div><b className="intel-count">{ytItems.length}</b><span className="muted"> публикаций в ленте</span>{ytUpdated && <small className="intel-update">Обновлено: {ytUpdated}</small>}</div><button className="primary" onClick={refreshYouTube} disabled={ytBusy}>{ytBusy?"Загружаю…":"↻ Обновить ленту"}</button></div>
+          {ytError && <div className="errorbox">{ytError}<button className="intel-retry" onClick={refreshYouTube}>Повторить</button></div>}
+          <div className="intel-cards">
+            <article><span className="intel-icon">◉</span><div><b>Новости YouTube</b><p>Официальные анонсы, инструменты и изменения платформы.</p><small>ИСТОЧНИК: YOUTUBE BLOG</small></div></article>
+            <article><span className="intel-icon">◎</span><div><b>Мониторинг каналов</b><p>Следующий этап — подписки на RSS-ленты выбранных авторов.</p><small>ПОКА НЕ ПОДКЛЮЧЁН</small></div></article>
+            <article><span className="intel-icon">↗</span><div><b>Поиск трендов</b><p>Для статистики и поиска популярных видео потребуется YouTube Data API.</p><small>ТРЕБУЕТ API</small></div></article>
+          </div>
+          <div className="intel-feed-head"><div><div className="eyebrow">ОФИЦИАЛЬНЫЕ ИСТОЧНИКИ</div><h3>Последние обновления</h3></div><span className="intel-source">YouTube Official Blog ↗</span></div>
+          <div className="intel-controls"><input aria-label="Поиск по публикациям" value={ytSearch} onChange={e=>setYtSearch(e.target.value)} placeholder="Поиск по заголовкам и описаниям…"/><span>{visibleYtItems.length} из {ytItems.length}</span></div>
+          {ytBusy && ytItems.length===0 ? <div className="intel-loading"><i/> Получаю свежие публикации…</div> : visibleYtItems.length===0 ? <div className="empty">{ytItems.length===0?"Публикации пока не загружены. Нажми «Обновить ленту» или попробуй позже.":"Ничего не найдено. Измени поисковый запрос."}</div> : <div className="intel-feed">{visibleYtItems.map((item,i)=><article className="intel-item" key={item.link||i}><div className="intel-item-meta"><span>YOUTUBE BLOG</span><small>{item.date||"Официальная публикация"}</small></div><h3><a href={item.link} target="_blank" rel="noreferrer">{item.title}</a></h3>{item.summary && <p>{item.summary}</p>}<a className="intel-read" href={item.link} target="_blank" rel="noreferrer">Читать источник ↗</a></article>)}</div>}
+          <div className="intel-disclaimer"><b>Что важно знать</b><p>Эта вкладка отслеживает официальные публикации, а не внутренний алгоритм рекомендаций YouTube. Данные о просмотрах, CTR и удержании чужих каналов публично недоступны. Обновление ленты выполняется при открытии вкладки и по кнопке.</p></div>
         </section>}
         {tab==="Overview" && <>
           <section className="hero"><div className="eyebrow">CREATE · EXPLORE · BUILD</div><h2>Идеи превращаются<br/><span>в открытия.</span></h2><p>Твоя рабочая среда для контента NEXORA: сценарии, исследования и творческие проекты.</p><button className="primary" onClick={()=>setTab("Video Studio")}>Открыть Video Studio →</button></section>
