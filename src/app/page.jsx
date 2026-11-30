@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 
 const nav = [
-  ["Overview", "Обзор"], ["Script Studio", "Сценарии"], ["Research Lab", "Исследования"],
+  ["Overview", "Обзор"], ["Video Studio", "Video Studio"], ["Script Studio", "Сценарии"], ["Research Lab", "Исследования"],
   ["Projects", "Проекты"], ["Security", "Безопасность"]
 ];
 const modes = [
