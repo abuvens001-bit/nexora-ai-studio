@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import EditorStudio from "./EditorStudio";
 
 const nav = [
-  ["Overview", "Обзор"], ["Video Studio", "Video Studio"], ["Editor Studio", "AI Редактор"], ["Script Studio", "Сценарии"], ["SEO Studio", "SEO Studio"], ["Research Lab", "Исследования"], ["YouTube Intelligence", "YouTube Intelligence"], ["Analytics", "Аналитика"],
+  ["Overview", "Обзор"], ["AI Generator", "AI Generator"], ["Creator Studio", "Creator Studio"], ["Editor Studio", "AI Editor"], ["Script Studio", "Сценарии"], ["SEO Studio", "SEO Studio"], ["Research Lab", "Исследования"], ["YouTube Intelligence", "YouTube Intelligence"], ["Analytics", "Аналитика"],
   ["Projects", "Проекты"], ["Security", "Безопасность"]
 ];
 const modes = [
@@ -24,6 +24,13 @@ export default function Home() {
   const [videoTopic, setVideoTopic] = useState("");
   const [videoFormat, setVideoFormat] = useState("9:16");
   const [videoLength, setVideoLength] = useState("45–60 секунд");
+  const [realVideoPrompt, setRealVideoPrompt] = useState("");
+  const [realVideoDuration, setRealVideoDuration] = useState(5);
+  const [realVideoBusy, setRealVideoBusy] = useState(false);
+  const [realVideoStatus, setRealVideoStatus] = useState("");
+  const [realVideoTaskId, setRealVideoTaskId] = useState("");
+  const [realVideoUrl, setRealVideoUrl] = useState("");
+  const [realVideoError, setRealVideoError] = useState("");
   const [visualPrompt, setVisualPrompt] = useState("");
   const [imageBusy, setImageBusy] = useState(false);
   const [imageError, setImageError] = useState("");
@@ -64,6 +71,53 @@ export default function Home() {
     } catch (e) {
       setError(e.message || "Не удалось выполнить запрос.");
     } finally { setBusy(false); }
+  }
+
+
+  async function generateRealVideo() {
+    if (realVideoBusy || realVideoPrompt.trim().length < 20) return;
+    setRealVideoBusy(true);
+    setRealVideoError("");
+    setRealVideoUrl("");
+    setRealVideoTaskId("");
+    setRealVideoStatus("Отправляем запрос провайдеру…");
+    let taskId = "";
+    try {
+      const startResponse = await fetch("/api/video-generate", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ prompt: realVideoPrompt.trim(), duration: realVideoDuration, ratio: videoFormat === "16:9" ? "1280:720" : "720:1280" })
+      });
+      const startData = await startResponse.json();
+      if (!startResponse.ok) throw new Error(startData.error || "Не удалось начать генерацию.");
+      taskId = startData.taskId;
+      setRealVideoTaskId(taskId);
+      setRealVideoStatus("Видео рендерится. Это может занять несколько минут…");
+
+      for (let attempt = 0; attempt < 90; attempt += 1) {
+        await new Promise(resolve => setTimeout(resolve, attempt < 5 ? 7000 : 10000));
+        const pollResponse = await fetch(`/api/video-task?id=${encodeURIComponent(taskId)}`, { cache: "no-store" });
+        const pollData = await pollResponse.json();
+        if (!pollResponse.ok) throw new Error(pollData.error || "Не удалось проверить статус генерации.");
+        const status = String(pollData.status || "").toUpperCase();
+        if (status === "SUCCEEDED" || status === "COMPLETED") {
+          if (!pollData.videoUrl) throw new Error("Провайдер завершил задачу, но не вернул ссылку на видео.");
+          setRealVideoUrl(pollData.videoUrl);
+          setRealVideoStatus("Готово — настоящее AI-видео создано.");
+          return;
+        }
+        if (status === "FAILED" || status === "CANCELED" || status === "CANCELLED") {
+          throw new Error(pollData.failure || "Генерация не удалась.");
+        }
+        setRealVideoStatus(status === "THROTTLED" ? "Задача ожидает свободного ресурса…" : "Видео генерируется…");
+      }
+      setRealVideoStatus("Генерация всё ещё выполняется. ID задачи сохранён — можно проверить позже.");
+    } catch (e) {
+      setRealVideoError(e.message || "Ошибка генерации видео.");
+      setRealVideoStatus(taskId ? "Задача могла продолжить работу у провайдера. Не запускай её повторно сразу." : "");
+    } finally {
+      setRealVideoBusy(false);
+    }
   }
 
   async function generateKeyframe() {
@@ -117,9 +171,38 @@ export default function Home() {
         <div className="sidefoot"><span className="statusdot"/> AI WORKSPACE <small>Personal studio</small></div>
       </aside>
       <main className="main">
-        <header><div><div className="eyebrow">NEXORA / WORKSPACE</div><h1>{nav.find(x=>x[0]===tab)?.[1] || "Обзор"}</h1></div><div className="badge">● ЛИЧНАЯ СТУДИЯ</div></header>
+        <header><div><div className="eyebrow">NEXORA / CREATIVE WORKSPACE</div><h1>{nav.find(x=>x[0]===tab)?.[1] || "Обзор"}</h1></div><div className="badge">● ЛИЧНАЯ СТУДИЯ</div></header>
 
-        {tab==="Video Studio" && <section className="workspace video-workspace">
+        {tab==="AI Generator" && <section className="workspace video-workspace">
+          <div className="eyebrow">NEXORA / REAL AI VIDEO PIPELINE</div>
+          <h2>Генерация настоящего AI-видео</h2>
+          <p className="muted">Теперь здесь подключён реальный video-to-video провайдерный API: модель создаёт движущийся видеоклип, а не слайд-шоу из статичных картинок. Один запуск создаёт отдельный клип на 5 или 10 секунд. Полный Shorts из нескольких сцен и монтажная шкала — следующий этап.</p>
+
+          <div className="pipeline-note"><b>Перед запуском</b><br/>Для генерации нужны активный Runway API-ключ и доступные кредиты. Каждый запуск может расходовать платные кредиты провайдера. Само приложение не запускает генерацию без нажатия кнопки.</div>
+          <label className="fieldlabel" htmlFor="real-video-prompt">ОПИШИ ВИДЕО</label>
+          <textarea id="real-video-prompt" value={realVideoPrompt} onChange={e=>setRealVideoPrompt(e.target.value)} maxLength={1800} placeholder="Например: Cinematic documentary shot of a spacecraft approaching Europa, Jupiter enormous in the background, realistic ice surface, subtle camera push-in, physically plausible lighting, detailed science documentary style."/>
+          <div className="video-options">
+            <div><label className="fieldlabel" htmlFor="real-video-ratio">ФОРМАТ</label><select id="real-video-ratio" value={videoFormat} onChange={e=>setVideoFormat(e.target.value)}><option value="9:16">Вертикальный · 9:16</option><option value="16:9">Горизонтальный · 16:9</option></select></div>
+            <div><label className="fieldlabel" htmlFor="real-video-duration">ДЛИТЕЛЬНОСТЬ КЛИПА</label><select id="real-video-duration" value={realVideoDuration} onChange={e=>setRealVideoDuration(Number(e.target.value))}><option value={5}>5 секунд</option><option value={10}>10 секунд</option></select></div>
+          </div>
+          <button className="primary video-create" disabled={realVideoBusy||realVideoPrompt.trim().length<20} onClick={generateRealVideo}>{realVideoBusy?"Генерируется настоящее видео…":"Сгенерировать AI-видео →"}</button>
+          {realVideoStatus && <div className="pipeline-note"><b>Статус:</b> {realVideoStatus}{realVideoTaskId && <><br/><small>ID задачи: {realVideoTaskId}</small></>}</div>}
+          {realVideoError && <div className="errorbox">{realVideoError}</div>}
+          {realVideoUrl && <div className="generated-frame real-video-result"><video src={realVideoUrl} controls playsInline preload="metadata" style={{width:"100%",maxWidth:520,borderRadius:16}}/><a href={realVideoUrl} target="_blank" rel="noreferrer">Открыть / сохранить готовое видео ↗</a></div>}
+
+          <div className="keyframe-box">
+            <div className="eyebrow">AI KEYFRAME GENERATOR</div><h3>Создать изображение для будущей сцены</h3>
+            <p className="muted">Изображение можно использовать как концепт или отправную точку для image-to-video. Само по себе оно не является видео.</p>
+            <textarea value={visualPrompt} onChange={e=>setVisualPrompt(e.target.value)} maxLength={2048} placeholder="Опиши один кадр: объект, действие, окружение, ракурс камеры, свет и атмосферу..."/>
+            <button className="primary" disabled={imageBusy||!visualPrompt.trim()} onClick={generateKeyframe}>{imageBusy?"Создаю изображение…":"Сгенерировать изображение →"}</button>
+            {imageError && <div className="errorbox">{imageError}</div>}
+            {generatedImage && <div className="generated-frame"><img src={generatedImage} alt="Сгенерированный визуальный кадр NEXORA"/><a href={generatedImage} download="nexora-keyframe.jpg">Сохранить изображение</a></div>}
+          </div>
+        </section>}
+
+
+        
+        {tab==="Creator Studio" && <section className="workspace video-workspace">
           <div className="eyebrow">NEXORA / AI VIDEO PIPELINE</div><h2>Создай YouTube Shorts</h2>
           <p className="muted">Подготовь понятное техническое задание для человека, который будет собирать ролик: сценарий, таймкоды, кадры, текст на экране, звук и монтаж. Автоматическую сборку видео пока не запускаем.</p>
           <label className="fieldlabel" htmlFor="video-topic">ТЕМА ВИДЕО</label>
@@ -137,6 +220,7 @@ export default function Home() {
         </section>}
 
 
+        
         {tab==="Editor Studio" && <EditorStudio/>}
 
         {tab==="YouTube Intelligence" && <section className="workspace intelligence-workspace">
@@ -154,8 +238,8 @@ export default function Home() {
           <div className="intel-disclaimer"><b>Что важно знать</b><p>Эта вкладка отслеживает официальные публикации, а не внутренний алгоритм рекомендаций YouTube. Данные о просмотрах, CTR и удержании чужих каналов публично недоступны. Обновление ленты выполняется при открытии вкладки и по кнопке.</p></div>
         </section>}
         {tab==="Overview" && <>
-          <section className="hero"><div className="eyebrow">CREATE · EXPLORE · BUILD</div><h2>Идеи превращаются<br/><span>в открытия.</span></h2><p>Твоя рабочая среда для контента NEXORA: сценарии, исследования и творческие проекты.</p><button className="primary" onClick={()=>setTab("Video Studio")}>Открыть Video Studio →</button></section>
-          <div className="cards"><article><small>00 / PRODUCE</small><h3>Video Studio</h3><p>Сценарии и подробные задания для создания Shorts.</p><button onClick={()=>setTab("Video Studio")}>Открыть →</button></article><article><small>01 / CREATE</small><h3>Script Studio</h3><p>Сценарии, идеи, заголовки и тексты.</p><button onClick={()=>setTab("Script Studio")}>Открыть →</button></article><article><small>02 / DISCOVER</small><h3>Research Lab</h3><p>Разбор тем, фактов и исследовательских заметок.</p><button onClick={()=>setTab("Research Lab")}>Открыть →</button></article><article><small>03 / ORGANIZE</small><h3>Projects</h3><p>Сохранённые материалы на этом устройстве.</p><button onClick={()=>setTab("Projects")}>Открыть →</button></article></div>
+          <section className="hero"><div className="eyebrow">CREATE · GENERATE · EDIT</div><h2>От идеи до готового<br/><span>видеопроекта.</span></h2><p>Три самостоятельных инструмента: AI Generator, Creator Studio и полноценная монтажная рабочая область.</p><button className="primary" onClick={()=>setTab("Creator Studio")}>Открыть Creator Studio →</button></section>
+          <div className="cards"><article><small>00 / GENERATE</small><h3>AI Generator</h3><p>Создание настоящих AI-видеоклипов и визуальных кадров.</p><button onClick={()=>setTab("AI Generator")}>Открыть →</button></article><article><small>00 / PRODUCE</small><h3>Creator Studio</h3><p>Сценарии, раскадровки и контент-пакеты для Shorts и длинных видео.</p><button onClick={()=>setTab("Creator Studio")}>Открыть →</button></article><article><small>01 / CREATE</small><h3>Script Studio</h3><p>Сценарии, идеи, заголовки и тексты.</p><button onClick={()=>setTab("Script Studio")}>Открыть →</button></article><article><small>02 / DISCOVER</small><h3>Research Lab</h3><p>Разбор тем, фактов и исследовательских заметок.</p><button onClick={()=>setTab("Research Lab")}>Открыть →</button></article><article><small>03 / ORGANIZE</small><h3>Projects</h3><p>Сохранённые материалы на этом устройстве.</p><button onClick={()=>setTab("Projects")}>Открыть →</button></article></div>
         </>}
 
         {(tab==="Script Studio" || tab==="Research Lab") && <section className="workspace">
