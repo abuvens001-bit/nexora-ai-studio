@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { parseVideoPlan } from "../../../lib/video-plan.mjs";
+import { extractProviderText, parseVideoPlan } from "../../../lib/video-plan.mjs";
 
 export const runtime = "nodejs";
 export const maxDuration = 30;
@@ -84,12 +84,25 @@ export async function POST(req) {
       return fail("Текстовый AI временно не смог создать план.", 502);
     }
 
-    const rawText = data?.result?.response || data?.result?.output_text || data?.result?.choices?.[0]?.message?.content;
-    if (typeof rawText !== "string" || !rawText.trim()) return fail("AI вернул пустой план.", 502);
+    const rawText = extractProviderText(data);
+    if (!rawText) {
+      const result = data?.result && typeof data.result === "object" ? data.result : {};
+      console.error("Workers AI returned no text", {
+        status: response.status,
+        topLevelKeys: Object.keys(data || {}),
+        resultKeys: Object.keys(result),
+        providerSuccess: data?.success,
+        providerErrors: data?.errors
+      });
+      return fail("Cloudflare вернул пустой текст вместо сценария. Это ошибка ответа AI-провайдера, а не темы ролика. Попробуй ещё раз; если повторится — пришли время ошибки.", 502);
+    }
     const plan = parseVideoPlan(rawText);
     if (!plan) {
-      console.error("Video plan validation failed");
-      return fail("AI вернул неполный или некорректный план. Попробуй ещё раз.", 502);
+      console.error("Video plan validation failed", {
+        responseLength: rawText.length,
+        responseStart: rawText.slice(0, 240)
+      });
+      return fail("AI ответил, но сценарий не прошёл проверку структуры. Повтори попытку: модель должна вернуть заголовок, хук, озвучку и ровно 3 сцены.", 502);
     }
     return NextResponse.json({ plan, model }, { headers: { "Cache-Control": "no-store" } });
   } catch (error) {
