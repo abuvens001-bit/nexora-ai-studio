@@ -351,6 +351,7 @@ export default function VideoStudio() {
           <div className="nx-hook">{plan.hook}</div>
           <label className="fieldlabel">ТЕКСТ ДИКТОРА</label>
           <div className="nx-voiceover">{plan.voiceover}</div>
+          <div className="nx-audio-direction"><b>ПОДАЧА ДИКТОРА</b><p>{plan.voiceDirection || "Естественный энергичный темп, чёткая дикция."}</p></div>
           <button className="nx-secondary" onClick={() => navigator.clipboard?.writeText(plan.voiceover || "")}>Копировать озвучку</button>
           <div className="nx-scenes">
             {plan.scenes.map((scene, index) => <article className="nx-scene" key={scene.id}>
@@ -358,12 +359,13 @@ export default function VideoStudio() {
               {scene.image ? <img src={scene.image} alt={scene.caption} /> : <div className="nx-scene-empty">Изображение ещё не создано</div>}
               <h4>{scene.caption}</h4>
               <p>{scene.narration}</p>
+              <div className="nx-audio-direction"><b>ЗВУК СЦЕНЫ</b><p>{scene.audioCue || "Тихий атмосферный фон."}</p></div>
               <small>{scene.visualPrompt}</small>
             </article>)}
           </div>
           <label className="fieldlabel" htmlFor="nx-audio">ОЗВУЧКА (НЕОБЯЗАТЕЛЬНО)</label>
           <input id="nx-audio" className="nx-audio-input" type="file" accept="audio/*" onChange={e => attachAudio(e.target.files?.[0] || null)} />
-          <p className="nx-help">Можно загрузить готовую русскую озвучку в MP3, WAV или M4A. Она будет добавлена к видеоряду. Если не загрузить аудио, ролик экспортируется без голоса.</p>
+          <p className="nx-help">Сценарий теперь включает готовую дикторскую подачу и звуковой план по каждой сцене. Чтобы голос реально попал в экспортируемый файл, загрузи аудиозапись диктора в MP3, WAV или M4A: текст сам по себе не превращается в аудиофайл. Без загрузки ролик экспортируется без голоса.</p>
           <div className="nx-actions">
             <button className="primary" disabled={imageBusy || pipelineBusy} onClick={createImages}>{imageBusy ? "Создаю сцены…" : scenesReady ? "Пересоздать 3 изображения" : "② Создать AI-изображения сцен"}</button>
             <button className="primary" disabled={!scenesReady || rendering || pipelineBusy} onClick={renderVideo}>{rendering ? "Собираю видео…" : "③ Собрать видео"}</button>
