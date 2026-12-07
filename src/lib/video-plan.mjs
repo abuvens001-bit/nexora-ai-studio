@@ -34,3 +34,31 @@ export function parseVideoPlan(rawText) {
   try { return normalizeVideoPlan(JSON.parse(cleaned.slice(start, end + 1))); }
   catch { return null; }
 }
+
+export function extractProviderText(payload) {
+  if (!payload || typeof payload !== "object") return "";
+  const result = payload.result && typeof payload.result === "object" ? payload.result : payload;
+  const candidates = [
+    result.response,
+    result.output_text,
+    result.generated_text,
+    result.text,
+    result.content,
+    result.choices?.[0]?.message?.content,
+    result.choices?.[0]?.text,
+    payload.choices?.[0]?.message?.content,
+    payload.choices?.[0]?.text,
+  ];
+  for (const candidate of candidates) {
+    if (typeof candidate === "string" && candidate.trim()) return candidate.trim();
+    if (Array.isArray(candidate)) {
+      const text = candidate.map(part => typeof part === "string" ? part : part?.text)
+        .filter(value => typeof value === "string" && value.trim()).join("\\n").trim();
+      if (text) return text;
+    }
+    if (candidate && typeof candidate === "object" && typeof candidate.text === "string" && candidate.text.trim()) {
+      return candidate.text.trim();
+    }
+  }
+  return "";
+}
