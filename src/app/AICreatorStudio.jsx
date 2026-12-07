@@ -35,7 +35,7 @@ function parseScenes(raw){
   }));
 }
 
-export default function AICreatorStudio(){
+export default function AICreatorStudio({onOpenEditor=()=>{}}){
   const [topic,setTopic]=useState("");
   const [format,setFormat]=useState("9:16");
   const [style,setStyle]=useState("cinematic");
@@ -48,7 +48,7 @@ export default function AICreatorStudio(){
   const [notice,setNotice]=useState("Редактор работает локально в браузере. Экспорт — WebM.");
   const [time,setTime]=useState(0);
   const [playing,setPlaying]=useState(false);
-  const [assets,setAssets]=useState([]);
+  const [assets,setAssets]=useState([]);\n  const [audioFiles,setAudioFiles]=useState([]);
   const [projectName,setProjectName]=useState("Новый NEXORA проект");
   const canvasRef=useRef(null);
   const mediaRef=useRef([]);
@@ -79,7 +79,7 @@ export default function AICreatorStudio(){
   function updateScene(id,patch){setScenes(p=>p.map(s=>s.id===id?{...s,...patch}:s));}
   function deleteScene(id){setScenes(p=>{const next=p.filter(s=>s.id!==id);if(!next.length)return p;if(selected===id)setSelected(next[0].id);return next;});}
   function moveScene(id,delta){setScenes(p=>{const i=p.findIndex(s=>s.id===id),j=i+delta;if(i<0||j<0||j>=p.length)return p;const next=[...p];[next[i],next[j]]=[next[j],next[i]];return next;});}
-  function addAssets(files){
+  function addAudio(files){const items=Array.from(files||[]).filter(f=>f.type.startsWith("audio/")).slice(0,8).map(file=>({id:uid(),name:file.name,file,url:URL.createObjectURL(file)}));setAudioFiles(p=>[...p,...items]);}\n  function addAssets(files){
     const items=Array.from(files||[]).filter(f=>f.type.startsWith("image/")).slice(0,20).map(file=>{const url=URL.createObjectURL(file);mediaRef.current.push(url);return{id:uid(),name:file.name,url};});
     setAssets(p=>[...p,...items]);
   }
@@ -104,7 +104,7 @@ export default function AICreatorStudio(){
     try{const old=JSON.parse(localStorage.getItem("nx-native-creator-projects")||"[]");localStorage.setItem("nx-native-creator-projects",JSON.stringify([payload,...old.filter(x=>x.name!==projectName)].slice(0,30)));setNotice("Проект сохранён на этом устройстве.");}
     catch{setError("Не удалось сохранить проект. Возможно, закончилось место в браузере.");}
   }
-  function downloadBlob(blob,name){const url=URL.createObjectURL(blob);const a=document.createElement("a");a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),30000);}
+  function openInEditor(){saveProject().then(()=>{localStorage.setItem("nx-native-creator-handoff",JSON.stringify({name:projectName,topic,format,style,scenes,audio:audioFiles.map(a=>({name:a.name,type:a.file.type}))}));onOpenEditor();}).catch(()=>setError("Не удалось подготовить проект для Editor Studio."));}\n  function downloadBlob(blob,name){const url=URL.createObjectURL(blob);const a=document.createElement("a");a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),30000);}
   async function exportVideo(){
     const canvas=canvasRef.current;
     if(!canvas||!canvas.captureStream||!window.MediaRecorder){setError("Браузер не поддерживает WebM-экспорт. Обнови Chrome.");return;}
@@ -142,14 +142,14 @@ export default function AICreatorStudio(){
         <label className="fieldlabel">ВИЗУАЛЬНЫЙ СТИЛЬ<select value={style} onChange={e=>setStyle(e.target.value)}><option value="cinematic">Кинематографичный</option><option value="science">Научный / технологичный</option><option value="history">Исторический</option><option value="mystery">Мистика / загадка</option><option value="minimal">Минимализм</option></select></label>
         <label className="fieldlabel">ЦЕЛЕВАЯ ДЛИТЕЛЬНОСТЬ<select value={target} onChange={e=>setTarget(Number(e.target.value))}><option value={20}>20 секунд</option><option value={30}>30 секунд</option><option value={35}>35 секунд</option><option value={45}>45 секунд</option><option value={60}>60 секунд</option></select></label>
       </div>
-      <div className="native-actions"><button className="primary" onClick={generatePlan} disabled={busy||topic.trim().length<8}>{busy?"Создаём сценарий…":"✦ Создать сцены с AI"}</button><label className="editor-upload small">＋ Добавить изображения<input type="file" accept="image/*" multiple onChange={e=>{addAssets(e.target.files);e.target.value="";}}/></label><button onClick={addScene}>＋ Добавить сцену</button><button onClick={saveProject}>Сохранить проект</button></div>
+      <div className="native-actions"><button className="primary" onClick={generatePlan} disabled={busy||topic.trim().length<8}>{busy?"Создаём сценарий…":"✦ Создать сцены с AI"}</button><label className="editor-upload small">＋ Добавить изображения<input type="file" accept="image/*" multiple onChange={e=>{addAssets(e.target.files);e.target.value="";}}/></label><label className="editor-upload small">♫ Добавить аудио<input type="file" accept="audio/*" multiple onChange={e=>{addAudio(e.target.files);e.target.value="";}}/></label><button onClick={addScene}>＋ Добавить сцену</button><button onClick={saveProject}>Сохранить проект</button></div>
     </div>
     <div className="native-workbench">
       <div className="native-preview-wrap"><div className="native-preview-top"><span>LIVE PREVIEW</span><span>{format} · {Math.round(duration)} сек.</span></div><canvas ref={canvasRef} width={dims[0]} height={dims[1]} className="native-canvas"/><div className="native-preview-controls"><button onClick={()=>setPlaying(p=>!p)} disabled={exporting}>{playing?"Ⅱ Пауза":"▶ Просмотр"}</button><input type="range" min="0" max={Math.max(.1,duration)} step=".05" value={Math.min(time,duration)} onChange={e=>setTime(Number(e.target.value))}/><span>{time.toFixed(1)}s / {duration.toFixed(1)}s</span></div></div>
       <div className="native-inspector"><div className="eyebrow">SCENE INSPECTOR</div>{selectedScene?<><label className="fieldlabel">ЗАГОЛОВОК<input value={selectedScene.headline} onChange={e=>updateScene(selected,{headline:e.target.value})} maxLength={90}/></label><label className="fieldlabel">ТЕКСТ ДИКТОРА<textarea value={selectedScene.body} onChange={e=>updateScene(selected,{body:e.target.value})} maxLength={500}/></label><label className="fieldlabel">ОПИСАНИЕ ВИЗУАЛА<textarea value={selectedScene.visual} onChange={e=>updateScene(selected,{visual:e.target.value})} maxLength={400}/></label><label className="fieldlabel">ДЛИТЕЛЬНОСТЬ: {selectedScene.duration} сек.<input type="range" min="2" max="12" value={selectedScene.duration} onChange={e=>updateScene(selected,{duration:Number(e.target.value)})}/></label><label className="fieldlabel">ПЕРЕХОД<select value={selectedScene.transition} onChange={e=>updateScene(selected,{transition:e.target.value})}><option value="fade">Плавное появление</option><option value="zoom">Приближение</option><option value="slide">Сдвиг</option></select></label><div className="native-actions"><button onClick={()=>moveScene(selected,-1)}>←</button><button onClick={()=>moveScene(selected,1)}>→</button><button onClick={()=>deleteScene(selected)}>Удалить сцену</button></div></>:<p className="muted">Выбери сцену.</p>}</div>
     </div>
     <div className="native-scenes"><div className="native-section-head"><div><div className="eyebrow">SEQUENCE / STORYBOARD</div><b>{scenes.length} сцен · {duration.toFixed(1)} секунд</b></div><button onClick={addScene}>＋ Сцена</button></div><div className="native-scene-grid">{scenes.map((s,i)=><button key={s.id} className={selected===s.id?"native-scene active":"native-scene"} onClick={()=>{setSelected(s.id);let start=0;for(const x of scenes){if(x.id===s.id)break;start+=x.duration;}setTime(start);}}><span>SCENE {String(i+1).padStart(2,"0")} · {s.duration}s</span><b>{s.headline||"Без заголовка"}</b><small>{s.body}</small></button>)}</div></div>
-    <div className="native-footer"><p className="muted">{notice}</p>{error&&<div className="errorbox">{error}</div>}<button className="primary" onClick={exportVideo} disabled={exporting||!scenes.length}>{exporting?"Рендерим видео…":"Экспортировать готовое видео ↗"}</button><p className="editor-footnote">Текущая версия создаёт анимированный motion-graphics ролик из текста и локальных изображений. Это не генерация фотореалистичного видео нейросетью. Экспорт WebM; звук и автоматическая озвучка будут добавлены отдельным этапом.</p></div>
+    <div className="native-footer"><div className="native-audio-list"><b>Аудиоматериалы: {audioFiles.length}</b>{audioFiles.map(a=><div key={a.id}>{a.name}<button onClick={()=>setAudioFiles(p=>p.filter(x=>x.id!==a.id))}>Удалить</button></div>)}</div><button onClick={openInEditor} disabled={exporting}>Передать проект в Editor Studio →</button><p className="muted">{notice}</p>{error&&<div className="errorbox">{error}</div>}<button className="primary" onClick={exportVideo} disabled={exporting||!scenes.length}>{exporting?"Рендерим видео…":"Экспортировать готовое видео ↗"}</button><p className="editor-footnote">Текущая версия создаёт анимированный motion-graphics ролик из текста и локальных изображений. Это не генерация фотореалистичного видео нейросетью. Экспорт WebM. Импортированное аудио можно передать в Editor Studio для синхронизации и микширования.</p></div>
   </section>;
 }
 
