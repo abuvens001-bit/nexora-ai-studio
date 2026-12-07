@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 
 const nav = [
-  ["Overview", "Обзор"], ["Video Studio", "Video Studio"], ["Script Studio", "Сценарии"], ["Research Lab", "Исследования"], ["YouTube Intelligence", "YouTube Intelligence"],
+  ["Overview", "Обзор"], ["Video Studio", "Video Studio"], ["Script Studio", "Сценарии"], ["SEO Studio", "SEO Studio"], ["Research Lab", "Исследования"], ["YouTube Intelligence", "YouTube Intelligence"], ["Analytics", "Аналитика"],
   ["Projects", "Проекты"], ["Security", "Безопасность"]
 ];
 const modes = [
@@ -34,6 +34,9 @@ export default function Home() {
   const [ytChannel, setYtChannel] = useState("");
   const [ytSearch, setYtSearch] = useState("");
   const [ytCategory, setYtCategory] = useState("Все");
+  const [seoTopic, setSeoTopic] = useState("");
+  const [seoAudience, setSeoAudience] = useState("Русскоязычная аудитория");
+  const [seoFormat, setSeoFormat] = useState("YouTube Shorts");
 
   useEffect(() => {
     try { setProjects(JSON.parse(localStorage.getItem("nx-projects") || "[]")); } catch {}
@@ -159,6 +162,33 @@ export default function Home() {
           <div className="actions"><small>{prompt.length}/8000</small><button className="primary" disabled={busy||!prompt.trim()} onClick={() => generate()}>{busy?"Генерирую…":"Сгенерировать →"}</button></div>
           {error && <div className="errorbox">{error}</div>}
           {result && <div className="result"><div className="resulthead"><b>РЕЗУЛЬТАТ</b><button onClick={save}>Сохранить в проекты</button></div><pre>{result}</pre><button onClick={()=>navigator.clipboard?.writeText(result)}>Копировать текст</button></div>}
+        </section>}
+
+        {tab==="SEO Studio" && <section className="workspace intelligence-workspace">
+          <div className="eyebrow">NEXORA / SEARCH OPTIMIZATION</div><h2>YouTube SEO Studio</h2>
+          <p className="muted">Подготовка публикации: варианты заголовков, описание, ключевые фразы, хештеги и проверка соответствия теме. Это AI-рекомендации, а не официальные показатели поискового спроса.</p>
+          <label className="fieldlabel" htmlFor="seo-topic">ТЕМА И СОДЕРЖАНИЕ ВИДЕО</label>
+          <textarea id="seo-topic" value={seoTopic} onChange={e=>setSeoTopic(e.target.value)} maxLength={4000} placeholder="Опиши, о чём ролик, какие факты в нём раскрываются и чем он полезен зрителю."/>
+          <div className="video-options">
+            <div><label className="fieldlabel" htmlFor="seo-format">ФОРМАТ</label><select id="seo-format" value={seoFormat} onChange={e=>setSeoFormat(e.target.value)}><option>YouTube Shorts</option><option>Длинное видео</option></select></div>
+            <div><label className="fieldlabel" htmlFor="seo-audience">АУДИТОРИЯ</label><select id="seo-audience" value={seoAudience} onChange={e=>setSeoAudience(e.target.value)}><option>Русскоязычная аудитория</option><option>Англоязычная аудитория</option><option>Международная аудитория</option></select></div>
+          </div>
+          <button className="primary video-create" disabled={busy||!seoTopic.trim()} onClick={()=>{const request=`Подготовь полный YouTube SEO-пакет для канала NEXORA. Формат: ${seoFormat}. Целевая аудитория: ${seoAudience}. Содержание ролика: ${seoTopic}. Верни: 5 честных заголовков до 100 символов; выбери лучший и объясни почему; описание; 10–15 релевантных ключевых фраз; 3–5 хештегов; закреплённый комментарий; список слов, которые не следует использовать, если они не соответствуют ролику. Не обещай гарантированные просмотры и не выдумывай объёмы поиска или конкуренцию. Учитывай, что теги имеют ограниченное влияние и не заменяют качество содержания.`;setPrompt(request);generate("seo",request);}}> {busy?"Готовлю SEO-пакет…":"Создать SEO-пакет →"} </button>
+          {error && <div className="errorbox">{error}</div>}
+          {result && <div className="result"><div className="resulthead"><b>SEO PACKAGE</b><button onClick={save}>Сохранить проект</button></div><pre>{result}</pre><button onClick={()=>navigator.clipboard?.writeText(result)}>Копировать SEO-пакет</button></div>}
+        </section>}
+
+        {tab==="Analytics" && <section className="workspace intelligence-workspace">
+          <div className="eyebrow">NEXORA / CREATOR ANALYTICS</div><h2>Аналитика проектов</h2>
+          <p className="muted">Пока это аналитика материалов, сохранённых в этом браузере. Статистика просмотров, удержания и подписчиков появится после подключения канала через официальный YouTube OAuth и YouTube Analytics API.</p>
+          <div className="intel-grid">
+            <article><b>{projects.length}</b><p>Сохранённых проектов на этом устройстве</p></article>
+            <article><b>{projects.filter(x=>x.mode==="video").length}</b><p>Планов видео</p></article>
+            <article><b>{projects.filter(x=>x.mode==="seo").length}</b><p>SEO-пакетов</p></article>
+          </div>
+          <div className="pipeline-note"><b>Подключение YouTube ещё не настроено.</b><br/>Не показываем вымышленные просмотры, CTR или удержание. Для реальной аналитики нужно настроить OAuth-приложение Google, разрешения канала, серверное хранение токенов и API-запросы.</div>
+          <h3 className="intel-heading">Последние сохранённые материалы</h3>
+          {projects.length===0?<div className="empty">Сначала сохрани сценарий или SEO-пакет — здесь появится сводка по проектам.</div>:projects.slice(0,8).map(item=><article className="intel-item" key={item.id}><small>{item.date} · {item.mode}</small><h3>{item.title}</h3><p>{(item.text||"").slice(0,180)}</p></article>)}
         </section>}
 
         {tab==="Projects" && <section className="workspace"><div className="eyebrow">LOCAL LIBRARY</div><h2>Твои проекты</h2><p className="muted">Сейчас материалы сохраняются только в этом браузере и на этом устройстве.</p>{!ready?<p>Загрузка…</p>:projects.length===0?<div className="empty">Пока нет сохранённых проектов. Создай материал в студии и нажми «Сохранить».</div>:projects.map(p=><article className="project" key={p.id}><div><small>{p.date} · {p.mode}</small><h3>{p.title}</h3><p>{p.text.slice(0,180)}{p.text.length>180?"…":""}</p></div><button onClick={()=>{setPrompt(p.prompt);setResult(p.text);setMode(p.mode);setTab(p.mode==="video"?"Video Studio":"Script Studio");}}>Открыть</button><button className="danger" onClick={()=>remove(p.id)}>Удалить</button></article>)}</section>}
