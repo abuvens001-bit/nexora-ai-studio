@@ -46,7 +46,7 @@ test("rejects malformed JSON and non-JSON text", () => {
 });
 
 test("extracts standard Cloudflare Workers AI response text", () => {
-  assert.equal(extractProviderText({ result: { response: "{\\"title\\":\\"x\\"}" } }), "{\\"title\\":\\"x\\"}");
+  assert.equal(extractProviderText({ result: { response: '{"title":"x"}' } }), '{"title":"x"}');
 });
 
 test("extracts OpenAI-compatible choices response text", () => {
