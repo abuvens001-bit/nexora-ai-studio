@@ -5,7 +5,7 @@ import EditorStudio from "./EditorStudio";
 import AICreatorStudio from "./AICreatorStudio";
 
 const nav = [
-  ["Overview", "Обзор"], ["AI Generator", "AI Creator"], ["Creator Studio", "Creator Studio"], ["Editor Studio", "AI Editor"], ["Script Studio", "Сценарии"], ["SEO Studio", "SEO Studio"], ["Research Lab", "Исследования"], ["YouTube Intelligence", "YouTube Intelligence"], ["Analytics", "Аналитика"],
+  ["Overview", "Обзор"], ["AI Generator", "AI Creator"], ["Creator Studio", "Video Blueprint"], ["Editor Studio", "AI Editor"], ["Script Studio", "Сценарии"], ["SEO Studio", "SEO Studio"], ["Research Lab", "Исследования"], ["YouTube Intelligence", "YouTube Intelligence"], ["Analytics", "Аналитика"],
   ["Projects", "Проекты"], ["Security", "Безопасность"]
 ];
 const modes = [
