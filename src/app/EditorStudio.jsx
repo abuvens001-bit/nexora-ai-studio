@@ -52,8 +52,9 @@ export default function EditorStudio(){
         if(s.body)newSubs.push({id:uid(),start:cursor,end:cursor+(Number(s.duration)||4),text:s.body,hidden:false});
         cursor+=Number(s.duration)||4;
       }
+      for(const item of project.assets||[]){if(!item.data)continue;const response=await fetch(item.data),blob=await response.blob(),file=new File([blob],item.name||"creator-image.png",{type:item.type||blob.type||"image/png"}),url=URL.createObjectURL(file);urlsRef.current.push(url);visual.push({id:uid(),name:file.name,file,url,kind:"image",duration:4,start:0,caption:"",volume:0,muted:false,locked:false,role:"visual",trimStart:0,trimEnd:0});}
       const audioClips=[];
-      for(const item of project.audio||[]){if(!item.data)continue;const response=await fetch(item.data),blob=await response.blob(),file=new File([blob],item.name||"audio", {type:item.type||blob.type||"audio/mpeg"}),url=URL.createObjectURL(file);urlsRef.current.push(url);audioClips.push({id:uid(),name:file.name,file,url,kind:"audio",duration:4,start:0,caption:"",volume:1,muted:false,locked:false,role:"voice"});}
+      for(const item of project.audio||[]){if(!item.data)continue;const response=await fetch(item.data),blob=await response.blob(),file=new File([blob],item.name||"audio", {type:item.type||blob.type||"audio/mpeg"}),url=URL.createObjectURL(file);urlsRef.current.push(url);audioClips.push({id:uid(),name:file.name,file,url,kind:"audio",duration:4,start:0,caption:"",volume:1,muted:false,locked:false,role:"voice",trimStart:0,trimEnd:4});}
       setClips([...visual,...audioClips]);setSelected(visual[0]?.id||audioClips[0]?.id||"");setSubtitles(newSubs);setRatio(project.format==="16:9"?"16:9":project.format==="1:1"?"1:1":"9:16");setTime(0);
       setAssistant(`Импортировано из Creator Studio: ${visual.length} сцен, ${audioClips.length} аудиофайлов и ${newSubs.length} текстовых субтитров. Изображения сцен — монтажные карточки с текстом; добавь свои визуальные материалы поверх них.`);
       localStorage.removeItem("nx-native-creator-handoff");
@@ -71,7 +72,7 @@ export default function EditorStudio(){
     audioPreviewRef.current.forEach(a=>a.pause());audioPreviewRef.current=[];
     clips.filter(x=>x.kind==="audio"&&!x.muted).forEach(c=>{
       const a=new Audio(c.url);a.preload="auto";a.volume=clamp(c.volume*(c.role==="music"?musicVolume:voiceVolume),0,1);
-      a.dataset.clipId=c.id;a.dataset.start=String(c.start||0);a.dataset.trimStart=String(c.trimStart||0);a.dataset.trimEnd=String(c.trimEnd??c.duration);
+      a.dataset.clipId=c.id;a.dataset.start=String(c.start||0);a.dataset.trimStart=String(c.trimStart||0);a.dataset.trimEnd=String(c.trimEnd||c.duration);
       audioPreviewRef.current.push(a);
     });
     return()=>audioPreviewRef.current.forEach(a=>{a.pause();a.src="";});
