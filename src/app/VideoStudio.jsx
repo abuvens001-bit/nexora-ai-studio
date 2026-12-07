@@ -161,7 +161,10 @@ export default function VideoStudio() {
           audioElement.onerror = () => reject(new Error("Не удалось прочитать аудиофайл."));
           audioElement.load();
         });
-        audioContext = new AudioContext();
+        const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+        if (!AudioContextClass) throw new Error("Этот браузер не поддерживает обработку аудио.");
+        audioContext = new AudioContextClass();
+        await audioContext.resume();
         const source = audioContext.createMediaElementSource(audioElement);
         const destination = audioContext.createMediaStreamDestination();
         const compressor = audioContext.createDynamicsCompressor();
