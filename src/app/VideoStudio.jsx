@@ -1,6 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
+import { getExportProfile, getRecorderOptions, validateAudioFile, TRANSITION_MS } from "../lib/video-quality.mjs";
 
 const wait = (ms) => new Promise(resolve => setTimeout(resolve, ms));
 
@@ -115,6 +116,16 @@ export default function VideoStudio() {
 
   function attachAudio(file) {
     if (audioUrl) URL.revokeObjectURL(audioUrl);
+    if (file) {
+      const validation = validateAudioFile(file);
+      if (!validation.ok) {
+        setError(validation.message);
+        setAudioFile(null);
+        setAudioUrl("");
+        return;
+      }
+    }
+    setError("");
     setAudioFile(file || null);
     setAudioUrl(file ? URL.createObjectURL(file) : "");
   }
@@ -132,14 +143,13 @@ export default function VideoStudio() {
     let recorder;
     let stream;
     try {
-      const width = format === "9:16" ? 720 : 1280;
-      const height = format === "9:16" ? 1280 : 720;
+      const profile = getExportProfile(format);
+      const { width, height, fps } = profile;
       const canvas = canvasRef.current;
       canvas.width = width;
       canvas.height = height;
       const ctx = canvas.getContext("2d", { alpha: false });
       const images = await Promise.all(targetPlan.scenes.map(scene => loadImage(scene.image)));
-      const fps = 30;
       const canvasStream = canvas.captureStream(fps);
       const tracks = [...canvasStream.getVideoTracks()];
       let audioElement;
@@ -154,13 +164,23 @@ export default function VideoStudio() {
         audioContext = new AudioContext();
         const source = audioContext.createMediaElementSource(audioElement);
         const destination = audioContext.createMediaStreamDestination();
-        source.connect(destination);
+        const compressor = audioContext.createDynamicsCompressor();
+        compressor.threshold.value = -18;
+        compressor.knee.value = 18;
+        compressor.ratio.value = 3;
+        compressor.attack.value = 0.003;
+        compressor.release.value = 0.22;
+        const gain = audioContext.createGain();
+        gain.gain.value = 0.9;
+        source.connect(compressor);
+        compressor.connect(gain);
+        gain.connect(destination);
         destination.stream.getAudioTracks().forEach(track => tracks.push(track));
-        source.connect(audioContext.destination);
+        gain.connect(audioContext.destination);
       }
       stream = new MediaStream(tracks);
       const mime = ["video/webm;codecs=vp9,opus", "video/webm;codecs=vp8,opus", "video/webm"].find(type => MediaRecorder.isTypeSupported(type));
-      recorder = new MediaRecorder(stream, mime ? { mimeType: mime, videoBitsPerSecond: 5_000_000 } : undefined);
+      recorder = new MediaRecorder(stream, getRecorderOptions(mime));
       const chunks = [];
       recorder.ondataavailable = event => { if (event.data?.size) chunks.push(event.data); };
       const completed = new Promise((resolve, reject) => {
@@ -195,6 +215,21 @@ export default function VideoStudio() {
           ctx.filter = "brightness(0.78) contrast(1.08) saturate(1.08)";
           ctx.drawImage(image, x, y, drawWidth, drawHeight);
           ctx.restore();
+
+          // Smooth visual handoff: crossfade into the next scene during the final frames.
+          const transitionMs = Math.min(TRANSITION_MS, sceneMs * 0.22);
+          if (index < images.length - 1 && sceneMs - (progress * sceneMs) < transitionMs) {
+            const transitionProgress = 1 - (sceneMs - progress * sceneMs) / transitionMs;
+            const nextImage = images[index + 1];
+            const nextRatio = nextImage.width / nextImage.height;
+            let nextWidth, nextHeight;
+            if (nextRatio > canvasRatio) { nextHeight = height * 1.08; nextWidth = nextHeight * nextRatio; }
+            else { nextWidth = width * 1.08; nextHeight = nextWidth / nextRatio; }
+            ctx.save();
+            ctx.globalAlpha = Math.max(0, Math.min(1, transitionProgress));
+            ctx.drawImage(nextImage, (width - nextWidth) / 2, (height - nextHeight) / 2, nextWidth, nextHeight);
+            ctx.restore();
+          }
 
           const shade = ctx.createLinearGradient(0, height * 0.48, 0, height);
           shade.addColorStop(0, "rgba(3,8,18,0)");
