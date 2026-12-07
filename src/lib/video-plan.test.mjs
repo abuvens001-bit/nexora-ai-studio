@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { normalizeVideoPlan, parseVideoPlan } from "./video-plan.mjs";
+import { extractProviderText, normalizeVideoPlan, parseVideoPlan } from "./video-plan.mjs";
 
 const validPlan = {
   title: "Почему Луна кажется серой?",
@@ -43,4 +43,21 @@ test("parses JSON wrapped in a markdown code fence", () => {
 test("rejects malformed JSON and non-JSON text", () => {
   assert.equal(parseVideoPlan("not json"), null);
   assert.equal(parseVideoPlan("{broken}"), null);
+});
+
+test("extracts standard Cloudflare Workers AI response text", () => {
+  assert.equal(extractProviderText({ result: { response: "{\\"title\\":\\"x\\"}" } }), "{\\"title\\":\\"x\\"}");
+});
+
+test("extracts OpenAI-compatible choices response text", () => {
+  assert.equal(extractProviderText({ result: { choices: [{ message: { content: "  plan  " } }] } }), "plan");
+});
+
+test("extracts text from multipart content arrays", () => {
+  assert.equal(extractProviderText({ result: { content: [{ type: "text", text: "part one" }, { type: "text", text: "part two" }] } }), "part one\\npart two");
+});
+
+test("returns empty string for empty or unsupported provider payloads", () => {
+  assert.equal(extractProviderText({ result: { response: "" } }), "");
+  assert.equal(extractProviderText(null), "");
 });
