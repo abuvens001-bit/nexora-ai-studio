@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 
 const uid=()=>`scene-${Date.now()}-${Math.random().toString(36).slice(2,7)}`;
 const clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
+const imageCache=new Map();
 const palettes={
   cinematic:["#07111f","#12345a","#56d5e8"],
   science:["#071b25","#075b69","#6ef0ce"],
@@ -176,7 +177,7 @@ function drawFrame(canvas,t,scenes,style,assets){
   const glow=ctx.createRadialGradient(w*(.2+.6*local),h*.25,10,w*.5,h*.45,w*.8);glow.addColorStop(0,p[2]+"55");glow.addColorStop(1,"transparent");ctx.fillStyle=glow;ctx.fillRect(0,0,w,h);
   ctx.save();ctx.globalAlpha=.12;ctx.strokeStyle=p[2];ctx.lineWidth=1;for(let x=0;x<w;x+=48){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,h);ctx.stroke();}for(let y=0;y<h;y+=48){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(w,y);ctx.stroke();}ctx.restore();
   const fade=Math.min(1,local*5,(1-local)*5);const zoom=scene.transition==="zoom"?1+local*.06:1;ctx.save();ctx.globalAlpha=clamp(fade,0,1);ctx.translate(w/2,h/2);ctx.scale(zoom,zoom);ctx.translate(-w/2,-h/2);
-  const img=assets[index%Math.max(1,assets.length)];if(img){const image=new Image();image.src=img.url;if(image.complete&&image.naturalWidth){const scale=Math.max(w/image.width,h/image.height);ctx.globalAlpha=.22;ctx.drawImage(image,(w-image.width*scale)/2,(h-image.height*scale)/2,image.width*scale,image.height*scale);}}
+  const img=assets[index%Math.max(1,assets.length)];if(img){let image=imageCache.get(img.url);if(!image){image=new Image();image.onload=()=>{if(canvas.isConnected)drawFrame(canvas,t,scenes,style,assets);};image.src=img.url;imageCache.set(img.url,image);}if(image.complete&&image.naturalWidth){const scale=Math.max(w/image.width,h/image.height);ctx.globalAlpha=.22;ctx.drawImage(image,(w-image.width*scale)/2,(h-image.height*scale)/2,image.width*scale,image.height*scale);}}
   ctx.textAlign="left";ctx.fillStyle=p[2];ctx.font=`700 ${Math.max(18,w*.025)}px Arial`;ctx.fillText(`NEXORA  /  0${index+1}`,w*.09,h*.15);
   ctx.fillStyle="#ffffff";ctx.font=`700 ${Math.max(34,w*.075)}px Arial`;drawWrapped(ctx,scene.headline||"",w*.09,h*.43,w*.82,Math.max(42,w*.095));
   ctx.fillStyle="#d5e3f6";ctx.font=`400 ${Math.max(20,w*.033)}px Arial`;drawWrapped(ctx,scene.body||"",w*.09,h*.66,w*.8,Math.max(30,w*.047));
