@@ -1,9 +1,10 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import EditorStudio from "./EditorStudio";
 
 const nav = [
-  ["Overview", "Обзор"], ["Video Studio", "Video Studio"], ["Script Studio", "Сценарии"], ["SEO Studio", "SEO Studio"], ["Research Lab", "Исследования"], ["YouTube Intelligence", "YouTube Intelligence"], ["Analytics", "Аналитика"],
+  ["Overview", "Обзор"], ["Video Studio", "Video Studio"], ["Editor Studio", "AI Редактор"], ["Script Studio", "Сценарии"], ["SEO Studio", "SEO Studio"], ["Research Lab", "Исследования"], ["YouTube Intelligence", "YouTube Intelligence"], ["Analytics", "Аналитика"],
   ["Projects", "Проекты"], ["Security", "Безопасность"]
 ];
 const modes = [
@@ -135,6 +136,8 @@ export default function Home() {
           </div>
         </section>}
 
+
+        {tab==="Editor Studio" && <EditorStudio/>}
 
         {tab==="YouTube Intelligence" && <section className="workspace intelligence-workspace">
           <div className="intel-topline"><div><div className="eyebrow">NEXORA / CREATOR INTELLIGENCE</div><h2>YouTube Intelligence</h2><p className="muted">Важные обновления платформы и инструменты для принятия решений по контенту NEXORA.</p></div><div className="intel-live"><i/> ОФИЦИАЛЬНЫЙ ИСТОЧНИК</div></div>
