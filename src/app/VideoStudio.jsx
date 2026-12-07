@@ -180,7 +180,7 @@ export default function VideoStudio() {
       }
       stream = new MediaStream(tracks);
       const mime = ["video/webm;codecs=vp9,opus", "video/webm;codecs=vp8,opus", "video/webm"].find(type => MediaRecorder.isTypeSupported(type));
-      recorder = new MediaRecorder(stream, getRecorderOptions(mime));
+      recorder = new MediaRecorder(stream, getRecorderOptions(mime, format));
       const chunks = [];
       recorder.ondataavailable = event => { if (event.data?.size) chunks.push(event.data); };
       const completed = new Promise((resolve, reject) => {
@@ -369,7 +369,7 @@ export default function VideoStudio() {
           {videoUrl && <div className="nx-export">
             <video src={videoUrl} controls playsInline />
             <button className="primary" onClick={downloadVideo}>Скачать готовое видео (.webm)</button>
-            <p className="nx-help">Для MP4 открой файл в CapCut и экспортируй в 1080p. На некоторых телефонах браузер может сохранить WebM вместо MP4.</p>
+            <p className="nx-help">Для MP4 открой файл в CapCut и экспортируй в 1080p. Экспорт здесь: Full HD, 30 FPS, плавное затемнение между сценами и обработка уровня голоса. На некоторых телефонах браузер может сохранить WebM вместо MP4.</p>
           </div>}
           {Array.isArray(plan.factCheck) && plan.factCheck.length > 0 && <div className="nx-factcheck"><b>ПЕРЕД ПУБЛИКАЦИЕЙ ПРОВЕРЬ</b><ul>{plan.factCheck.map((item, index) => <li key={index}>{item}</li>)}</ul></div>}
         </div>
