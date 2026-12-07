@@ -48,7 +48,8 @@ export default function AICreatorStudio({onOpenEditor=()=>{}}){
   const [notice,setNotice]=useState("Редактор работает локально в браузере. Экспорт — WebM.");
   const [time,setTime]=useState(0);
   const [playing,setPlaying]=useState(false);
-  const [assets,setAssets]=useState([]);\n  const [audioFiles,setAudioFiles]=useState([]);
+  const [assets,setAssets]=useState([]);
+  const [audioFiles,setAudioFiles]=useState([]);
   const [projectName,setProjectName]=useState("Новый NEXORA проект");
   const canvasRef=useRef(null);
   const mediaRef=useRef([]);
