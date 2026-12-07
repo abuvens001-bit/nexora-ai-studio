@@ -30,7 +30,8 @@ export default function EditorStudio(){
   const [muted,setMuted]=useState(false);
   const [subtitleFile,setSubtitleFile]=useState("");
   const videoRef=useRef(null),imageRef=useRef(null),canvasRef=useRef(null),rafRef=useRef(0),urlsRef=useRef([]);
-  const audioCtxRef=useRef(null);\n  const audioPreviewRef=useRef([]);
+  const audioCtxRef=useRef(null);
+  const audioPreviewRef=useRef([]);
 
   useEffect(()=>()=>{urlsRef.current.forEach(URL.revokeObjectURL);cancelAnimationFrame(rafRef.current);if(audioCtxRef.current)audioCtxRef.current.close().catch(()=>{});},[]);
   async function importCreatorProject(){
