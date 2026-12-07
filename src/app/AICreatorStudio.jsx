@@ -101,12 +101,17 @@ export default function AICreatorStudio({onOpenEditor=()=>{}}){
     finally{setBusy(false);}
   }
 
-  function saveProject(){
-    const payload={id:Date.now(),name:projectName,topic,format,style,scenes,updatedAt:new Date().toISOString()};
-    try{const old=JSON.parse(localStorage.getItem("nx-native-creator-projects")||"[]");localStorage.setItem("nx-native-creator-projects",JSON.stringify([payload,...old.filter(x=>x.name!==projectName)].slice(0,30)));setNotice("Проект сохранён на этом устройстве.");}
-    catch{setError("Не удалось сохранить проект. Возможно, закончилось место в браузере.");}
+  async function saveProject(){
+    const toDataUrl=file=>new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(reader.result);reader.onerror=reject;reader.readAsDataURL(file);});
+    const audio=[];for(const item of audioFiles)audio.push({name:item.name,type:item.file.type,data:await toDataUrl(item.file)});
+    const imageAssets=[];for(const item of assets){const response=await fetch(item.url),blob=await response.blob();imageAssets.push({name:item.name,type:blob.type,data:await toDataUrl(blob)});}
+    const payload={id:Date.now(),name:projectName,topic,format,style,scenes,audio,assets:imageAssets,updatedAt:new Date().toISOString()};
+    const old=JSON.parse(localStorage.getItem("nx-native-creator-projects")||"[]");
+    localStorage.setItem("nx-native-creator-projects",JSON.stringify([payload,...old.filter(x=>x.name!==projectName)].slice(0,10)));
+    setNotice("Проект и медиа сохранены локально.");
+    return payload;
   }
-  function openInEditor(){saveProject().then(()=>{localStorage.setItem("nx-native-creator-handoff",JSON.stringify({name:projectName,topic,format,style,scenes,audio:audioFiles.map(a=>({name:a.name,type:a.file.type}))}));onOpenEditor();}).catch(()=>setError("Не удалось подготовить проект для Editor Studio."));}
+  function openInEditor(){saveProject().then(()=>{localStorage.setItem("nx-native-creator-handoff",JSON.stringify({name:projectName,topic,format,style,scenes}));onOpenEditor();}).catch(e=>setError(e.message||"Не удалось подготовить проект для Editor Studio."));}
   function downloadBlob(blob,name){const url=URL.createObjectURL(blob);const a=document.createElement("a");a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),30000);}
   async function exportVideo(){
     const canvas=canvasRef.current;
