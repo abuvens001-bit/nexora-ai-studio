@@ -42,7 +42,30 @@ export async function GET(req) {
 
     const status = String(data?.status || "UNKNOWN").toUpperCase();
     const output = data?.output || {};
-    const videoUrl = output?.url || output?.video_url || data?.output?.[0]?.url || null;
+    const findVideoUrl = (value, depth = 0) => {
+      if (depth > 5 || value == null) return null;
+      if (typeof value === "string") return /^https:\/\//i.test(value) && /\.(mp4|mov|webm)(\?|$)/i.test(value) ? value : null;
+      if (Array.isArray(value)) {
+        for (const item of value) {
+          const found = findVideoUrl(item, depth + 1);
+          if (found) return found;
+        }
+        return null;
+      }
+      if (typeof value === "object") {
+        for (const key of ["url", "video_url", "videoUrl", "uri"]) {
+          const found = findVideoUrl(value[key], depth + 1);
+          if (found) return found;
+        }
+        for (const [key, nested] of Object.entries(value)) {
+          if (["url", "video_url", "videoUrl", "uri"].includes(key)) continue;
+          const found = findVideoUrl(nested, depth + 1);
+          if (found) return found;
+        }
+      }
+      return null;
+    };
+    const videoUrl = findVideoUrl(output);
     return NextResponse.json({
       taskId,
       status,
