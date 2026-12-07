@@ -3,6 +3,7 @@ export function normalizeVideoPlan(input) {
   const title = typeof input.title === "string" ? input.title.trim().slice(0, 100) : "";
   const hook = typeof input.hook === "string" ? input.hook.trim().slice(0, 180) : "";
   const voiceover = typeof input.voiceover === "string" ? input.voiceover.trim().slice(0, 5000) : "";
+  const voiceDirection = typeof input.voiceDirection === "string" ? input.voiceDirection.trim().slice(0, 500) : "Естественный энергичный темп, чёткая дикция, короткие паузы после ключевых фактов.";
   if (!title || !hook || !voiceover || !Array.isArray(input.scenes) || input.scenes.length !== 3) return null;
 
   const scenes = [];
@@ -16,13 +17,14 @@ export function normalizeVideoPlan(input) {
     const duration = Number.isFinite(numericDuration) ? Math.min(12, Math.max(6, numericDuration)) : 8;
     scenes.push({
       id: index + 1, duration, narration, caption, visualPrompt,
-      motion: typeof scene.motion === "string" ? scene.motion.slice(0, 80) : "slow push in"
+      motion: typeof scene.motion === "string" ? scene.motion.slice(0, 80) : "slow push in",
+      audioCue: typeof scene.audioCue === "string" ? scene.audioCue.trim().slice(0, 240) : "Тихий атмосферный фон, без резких звуков."
     });
   }
   const factCheck = Array.isArray(input.factCheck)
     ? input.factCheck.filter(item => typeof item === "string").slice(0, 8).map(item => item.trim().slice(0, 300)).filter(Boolean)
     : [];
-  return { title, hook, voiceover, scenes, factCheck };
+  return { title, hook, voiceover, voiceDirection, scenes, factCheck };
 }
 
 export function parseVideoPlan(rawText) {
