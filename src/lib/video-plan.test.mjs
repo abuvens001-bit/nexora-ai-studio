@@ -54,7 +54,7 @@ test("extracts OpenAI-compatible choices response text", () => {
 });
 
 test("extracts text from multipart content arrays", () => {
-  assert.equal(extractProviderText({ result: { content: [{ type: "text", text: "part one" }, { type: "text", text: "part two" }] } }), "part one\\npart two");
+  assert.equal(extractProviderText({ result: { content: [{ type: "text", text: "part one" }, { type: "text", text: "part two" }] } }), "part one\npart two");
 });
 
 test("returns empty string for empty or unsupported provider payloads", () => {
