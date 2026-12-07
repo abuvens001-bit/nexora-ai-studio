@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { parseVideoPlan } from "../../../lib/video-plan.mjs";
 
 export const runtime = "nodejs";
 export const maxDuration = 30;
@@ -85,29 +86,11 @@ export async function POST(req) {
 
     const rawText = data?.result?.response || data?.result?.output_text || data?.result?.choices?.[0]?.message?.content;
     if (typeof rawText !== "string" || !rawText.trim()) return fail("AI вернул пустой план.", 502);
-    const cleaned = rawText.replace(/^```(?:json)?\s*/i, "").replace(/\s*```$/, "").trim();
-    let plan;
-    try {
-      const start = cleaned.indexOf("{");
-      const end = cleaned.lastIndexOf("}");
-      plan = JSON.parse(cleaned.slice(start, end + 1));
-    } catch {
-      console.error("Video plan JSON parse failed");
-      return fail("AI составил план в неверном формате. Нажми «Создать план» ещё раз.", 502);
+    const plan = parseVideoPlan(rawText);
+    if (!plan) {
+      console.error("Video plan validation failed");
+      return fail("AI вернул неполный или некорректный план. Попробуй ещё раз.", 502);
     }
-
-    if (!Array.isArray(plan.scenes) || plan.scenes.length !== 3 ||
-        !plan.scenes.every(s => typeof s.visualPrompt === "string" && typeof s.caption === "string")) {
-      return fail("План неполный: AI не вернул три корректные сцены. Попробуй ещё раз.", 502);
-    }
-    plan.scenes = plan.scenes.map((scene, index) => ({
-      id: index + 1,
-      duration: Math.min(12, Math.max(6, Number(scene.duration) || 8)),
-      narration: String(scene.narration || ""),
-      caption: String(scene.caption || "").slice(0, 90),
-      visualPrompt: String(scene.visualPrompt || "").slice(0, 1800),
-      motion: String(scene.motion || "slow push in")
-    }));
     return NextResponse.json({ plan, model }, { headers: { "Cache-Control": "no-store" } });
   } catch (error) {
     if (error?.name === "AbortError") return fail("AI не успел подготовить план за 25 секунд.", 504);
