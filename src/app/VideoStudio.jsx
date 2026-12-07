@@ -326,8 +326,8 @@ export default function VideoStudio() {
           <input id="nx-audio" className="nx-audio-input" type="file" accept="audio/*" onChange={e => attachAudio(e.target.files?.[0] || null)} />
           <p className="nx-help">Можно загрузить готовую русскую озвучку в MP3, WAV или M4A. Она будет добавлена к видеоряду. Если не загрузить аудио, ролик экспортируется без голоса.</p>
           <div className="nx-actions">
-            <button className="primary" disabled={imageBusy} onClick={createImages}>{imageBusy ? "Создаю сцены…" : scenesReady ? "Пересоздать 3 изображения" : "② Создать AI-изображения сцен"}</button>
-            <button className="primary" disabled={!scenesReady || rendering} onClick={renderVideo}>{rendering ? "Собираю видео…" : "③ Собрать видео"}</button>
+            <button className="primary" disabled={imageBusy || pipelineBusy} onClick={createImages}>{imageBusy ? "Создаю сцены…" : scenesReady ? "Пересоздать 3 изображения" : "② Создать AI-изображения сцен"}</button>
+            <button className="primary" disabled={!scenesReady || rendering || pipelineBusy} onClick={renderVideo}>{rendering ? "Собираю видео…" : "③ Собрать видео"}</button>
           </div>
           {rendering && <button className="nx-stop" onClick={() => { stopRef.current = true; }}>Остановить экспорт</button>}
           {videoUrl && <div className="nx-export">
