@@ -80,7 +80,8 @@ export default function AICreatorStudio({onOpenEditor=()=>{}}){
   function updateScene(id,patch){setScenes(p=>p.map(s=>s.id===id?{...s,...patch}:s));}
   function deleteScene(id){setScenes(p=>{const next=p.filter(s=>s.id!==id);if(!next.length)return p;if(selected===id)setSelected(next[0].id);return next;});}
   function moveScene(id,delta){setScenes(p=>{const i=p.findIndex(s=>s.id===id),j=i+delta;if(i<0||j<0||j>=p.length)return p;const next=[...p];[next[i],next[j]]=[next[j],next[i]];return next;});}
-  function addAudio(files){const items=Array.from(files||[]).filter(f=>f.type.startsWith("audio/")).slice(0,8).map(file=>({id:uid(),name:file.name,file,url:URL.createObjectURL(file)}));setAudioFiles(p=>[...p,...items]);}\n  function addAssets(files){
+  function addAudio(files){const items=Array.from(files||[]).filter(f=>f.type.startsWith("audio/")).slice(0,8).map(file=>({id:uid(),name:file.name,file,url:URL.createObjectURL(file)}));setAudioFiles(p=>[...p,...items]);}
+  function addAssets(files){
     const items=Array.from(files||[]).filter(f=>f.type.startsWith("image/")).slice(0,20).map(file=>{const url=URL.createObjectURL(file);mediaRef.current.push(url);return{id:uid(),name:file.name,url};});
     setAssets(p=>[...p,...items]);
   }
@@ -105,7 +106,8 @@ export default function AICreatorStudio({onOpenEditor=()=>{}}){
     try{const old=JSON.parse(localStorage.getItem("nx-native-creator-projects")||"[]");localStorage.setItem("nx-native-creator-projects",JSON.stringify([payload,...old.filter(x=>x.name!==projectName)].slice(0,30)));setNotice("Проект сохранён на этом устройстве.");}
     catch{setError("Не удалось сохранить проект. Возможно, закончилось место в браузере.");}
   }
-  function openInEditor(){saveProject().then(()=>{localStorage.setItem("nx-native-creator-handoff",JSON.stringify({name:projectName,topic,format,style,scenes,audio:audioFiles.map(a=>({name:a.name,type:a.file.type}))}));onOpenEditor();}).catch(()=>setError("Не удалось подготовить проект для Editor Studio."));}\n  function downloadBlob(blob,name){const url=URL.createObjectURL(blob);const a=document.createElement("a");a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),30000);}
+  function openInEditor(){saveProject().then(()=>{localStorage.setItem("nx-native-creator-handoff",JSON.stringify({name:projectName,topic,format,style,scenes,audio:audioFiles.map(a=>({name:a.name,type:a.file.type}))}));onOpenEditor();}).catch(()=>setError("Не удалось подготовить проект для Editor Studio."));}
+  function downloadBlob(blob,name){const url=URL.createObjectURL(blob);const a=document.createElement("a");a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),30000);}
   async function exportVideo(){
     const canvas=canvasRef.current;
     if(!canvas||!canvas.captureStream||!window.MediaRecorder){setError("Браузер не поддерживает WebM-экспорт. Обнови Chrome.");return;}
