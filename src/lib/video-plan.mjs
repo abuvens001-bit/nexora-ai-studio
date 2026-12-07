@@ -53,7 +53,7 @@ export function extractProviderText(payload) {
     if (typeof candidate === "string" && candidate.trim()) return candidate.trim();
     if (Array.isArray(candidate)) {
       const text = candidate.map(part => typeof part === "string" ? part : part?.text)
-        .filter(value => typeof value === "string" && value.trim()).join("\\n").trim();
+        .filter(value => typeof value === "string" && value.trim()).join("\n").trim();
       if (text) return text;
     }
     if (candidate && typeof candidate === "object" && typeof candidate.text === "string" && candidate.text.trim()) {
