@@ -174,7 +174,7 @@ export default function Home() {
       <main className="main">
         <header><div><div className="eyebrow">NEXORA / CREATIVE WORKSPACE</div><h1>{nav.find(x=>x[0]===tab)?.[1] || "Обзор"}</h1></div><div className="badge">● ЛИЧНАЯ СТУДИЯ</div></header>
 
-        {tab==="AI Generator" && <AICreatorStudio/>}
+        {tab==="AI Generator" && <AICreatorStudio onOpenEditor={()=>setTab("Editor Studio")}/>}
 
         
         {tab==="Creator Studio" && <section className="workspace video-workspace">
