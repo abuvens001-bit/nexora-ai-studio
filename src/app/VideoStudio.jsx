@@ -73,9 +73,10 @@ export default function VideoStudio() {
       setStatus("План готов. Следующий шаг — создать три изображения сцен.");
       return data.plan;
     } catch (e) {
-      setError(e.message || "Ошибка подготовки сценария.");
+      const message = e instanceof Error ? e.message : "Неизвестная ошибка подготовки сценария.";
+      setError(message);
       setStatus("");
-      return null;
+      throw new Error(message);
     } finally {
       setBusy(false);
     }
