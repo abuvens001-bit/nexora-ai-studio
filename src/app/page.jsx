@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import VideoStudio from "./VideoStudio";
 
 const nav = [
   ["Overview", "Обзор"], ["Video Studio", "Video Studio"], ["Script Studio", "Сценарии"], ["Research Lab", "Исследования"], ["YouTube Intelligence", "YouTube Intelligence"],
@@ -115,23 +116,7 @@ export default function Home() {
       <main className="main">
         <header><div><div className="eyebrow">NEXORA / WORKSPACE</div><h1>{nav.find(x=>x[0]===tab)?.[1] || "Обзор"}</h1></div><div className="badge">● ЛИЧНАЯ СТУДИЯ</div></header>
 
-        {tab==="Video Studio" && <section className="workspace video-workspace">
-          <div className="eyebrow">NEXORA / AI VIDEO PIPELINE</div><h2>Создай YouTube Shorts</h2>
-          <p className="muted">Подготовь понятное техническое задание для человека, который будет собирать ролик: сценарий, таймкоды, кадры, текст на экране, звук и монтаж. Автоматическую сборку видео пока не запускаем.</p>
-          <label className="fieldlabel" htmlFor="video-topic">ТЕМА ВИДЕО</label>
-          <textarea id="video-topic" value={videoTopic} onChange={e=>setVideoTopic(e.target.value)} maxLength={5000} placeholder="Например: Что скрывается под ледяной поверхностью Европы — спутника Юпитера?"/>
-          <div className="video-options"><div><label className="fieldlabel">ФОРМАТ</label><select value={videoFormat} onChange={e=>setVideoFormat(e.target.value)}><option value="9:16">YouTube Shorts · 9:16</option><option value="16:9">Обычное видео · 16:9</option></select></div><div><label className="fieldlabel">ДЛИТЕЛЬНОСТЬ</label><select value={videoLength} onChange={e=>setVideoLength(e.target.value)}><option>30 секунд</option><option>45–60 секунд</option><option>до 90 секунд</option></select></div></div>
-          <button className="primary video-create" disabled={busy||!videoTopic.trim()} onClick={()=>{const request=`Создай подробное, готовое к ручному производству техническое задание для автора/монтажёра NEXORA YouTube Shorts. Тема: ${videoTopic}. Формат кадра: ${videoFormat}. Длительность: ${videoLength}. Цель — удержать внимание и побудить зрителя подписаться или оставить осмысленный комментарий, без манипуляций и ложного кликбейта. Дай: сильный хук в первые 1–2 секунды; полный естественный текст диктора; покадровую раскадровку с таймкодами; что именно должен сделать человек при создании каждого кадра; экранные надписи; англоязычные промпты для визуалов; ракурс и движение камеры; музыку и звуковые эффекты; монтажные указания; финальный призыв к действию; список фактов и источников, которые нужно проверить перед публикацией. Не генерируй видео автоматически и не утверждай, что медиа уже созданы. Не выдумывай факты.`;setPrompt(request);generate("video",request);}}> {busy?"Создаю план…":"Создать сценарий и раскадровку →"} </button>
-          {error && <div className="errorbox">{error}</div>}
-          {result && <div className="result"><div className="resulthead"><b>VIDEO BLUEPRINT</b><button onClick={save}>Сохранить проект</button></div><pre>{result}</pre><button onClick={()=>navigator.clipboard?.writeText(result)}>Копировать раскадровку</button></div>}
-          <div className="keyframe-box"><div className="eyebrow">AI KEYFRAME GENERATOR</div><h3>Создать визуальный кадр</h3><p className="muted">FLUX.1 schnell · Cloudflare Workers AI. Бесплатный дневной лимит аккаунта Cloudflare ограничен.</p>
-            <textarea value={visualPrompt} onChange={e=>setVisualPrompt(e.target.value)} maxLength={2048} placeholder="Опиши один кадр: объект, действие, окружение, ракурс камеры, свет и атмосферу..."/>
-            <button className="primary" disabled={imageBusy||!visualPrompt.trim()} onClick={generateKeyframe}>{imageBusy?"Создаю изображение…":"Сгенерировать кадр →"}</button>
-            {imageError && <div className="errorbox">{imageError}</div>}
-            {generatedImage && <div className="generated-frame"><img src={generatedImage} alt="Сгенерированный визуальный кадр NEXORA"/><a href={generatedImage} download="nexora-keyframe.jpg">Сохранить изображение</a></div>}
-          </div>
-        </section>}
-
+        {tab==="Video Studio" && <VideoStudio />}
 
         {tab==="YouTube Intelligence" && <section className="workspace intelligence-workspace">
           <div className="intel-topline"><div><div className="eyebrow">NEXORA / CREATOR INTELLIGENCE</div><h2>YouTube Intelligence</h2><p className="muted">Важные обновления платформы и инструменты для принятия решений по контенту NEXORA.</p></div><div className="intel-live"><i/> ОФИЦИАЛЬНЫЙ ИСТОЧНИК</div></div>

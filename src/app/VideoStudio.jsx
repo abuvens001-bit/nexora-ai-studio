@@ -1,0 +1,308 @@
+"use client";
+
+import { useRef, useState } from "react";
+
+const wait = (ms) => new Promise(resolve => setTimeout(resolve, ms));
+
+function roundedRect(ctx, x, y, width, height, radius) {
+  const r = Math.min(radius, width / 2, height / 2);
+  ctx.beginPath();
+  ctx.moveTo(x + r, y);
+  ctx.arcTo(x + width, y, x + width, y + height, r);
+  ctx.arcTo(x + width, y + height, x, y + height, r);
+  ctx.arcTo(x, y + height, x, y, r);
+  ctx.arcTo(x, y, x + width, y, r);
+  ctx.closePath();
+}
+
+function wrapText(ctx, text, maxWidth) {
+  const words = String(text || "").split(/\s+/);
+  const lines = [];
+  let line = "";
+  for (const word of words) {
+    const next = line ? line + " " + word : word;
+    if (ctx.measureText(next).width > maxWidth && line) {
+      lines.push(line);
+      line = word;
+    } else line = next;
+  }
+  if (line) lines.push(line);
+  return lines;
+}
+
+function loadImage(src) {
+  return new Promise((resolve, reject) => {
+    const image = new Image();
+    image.onload = () => resolve(image);
+    image.onerror = reject;
+    image.src = src;
+  });
+}
+
+export default function VideoStudio() {
+  const [topic, setTopic] = useState("");
+  const [plan, setPlan] = useState(null);
+  const [busy, setBusy] = useState(false);
+  const [imageBusy, setImageBusy] = useState(false);
+  const [rendering, setRendering] = useState(false);
+  const [error, setError] = useState("");
+  const [status, setStatus] = useState("");
+  const [audioFile, setAudioFile] = useState(null);
+  const [audioUrl, setAudioUrl] = useState("");
+  const [videoUrl, setVideoUrl] = useState("");
+  const [format, setFormat] = useState("9:16");
+  const canvasRef = useRef(null);
+  const stopRef = useRef(false);
+
+  const scenesReady = Boolean(plan?.scenes?.length) && plan.scenes.every(scene => scene.image);
+
+  async function createPlan() {
+    if (!topic.trim() || busy) return;
+    setBusy(true); setError(""); setStatus("AI разрабатывает сценарий и три визуальные сцены…");
+    setPlan(null); setVideoUrl("");
+    try {
+      const response = await fetch("/api/video-plan", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ topic: topic.trim() })
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || "Не удалось создать план.");
+      setPlan(data.plan);
+      setStatus("План готов. Следующий шаг — создать три изображения сцен.");
+    } catch (e) {
+      setError(e.message || "Ошибка подготовки сценария.");
+      setStatus("");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function createImages() {
+    if (!plan || imageBusy) return;
+    setImageBusy(true); setError(""); setStatus("Создаю изображения сцен. Это может занять несколько минут…");
+    const updated = { ...plan, scenes: [...plan.scenes] };
+    setPlan(updated);
+    try {
+      for (let i = 0; i < updated.scenes.length; i++) {
+        setStatus(`Создаю сцену ${i + 1} из ${updated.scenes.length}…`);
+        const response = await fetch("/api/image", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ prompt: updated.scenes[i].visualPrompt + ", cinematic photorealism, vertical composition 9:16, high detail, no text, no watermark" })
+        });
+        const data = await response.json();
+        if (!response.ok) throw new Error(data.error || `Не удалось создать сцену ${i + 1}.`);
+        updated.scenes[i] = { ...updated.scenes[i], image: data.image };
+        setPlan({ ...updated, scenes: [...updated.scenes] });
+        if (i < updated.scenes.length - 1) await wait(1200);
+      }
+      setStatus("Все три изображения готовы. Добавь озвучку или экспортируй ролик без неё.");
+    } catch (e) {
+      setPlan({ ...updated, scenes: [...updated.scenes] });
+      setError(e.message || "Ошибка генерации изображений.");
+      setStatus("Можно повторить генерацию изображений.");
+    } finally {
+      setImageBusy(false);
+    }
+  }
+
+  function attachAudio(file) {
+    if (audioUrl) URL.revokeObjectURL(audioUrl);
+    setAudioFile(file || null);
+    setAudioUrl(file ? URL.createObjectURL(file) : "");
+  }
+
+  async function renderVideo() {
+    if (!scenesReady || rendering) return;
+    if (typeof MediaRecorder === "undefined") {
+      setError("Этот браузер не поддерживает запись видео. Открой NEXORA AI Studio в Chrome на Android или на компьютере.");
+      return;
+    }
+    setRendering(true); setError(""); setVideoUrl(""); setStatus("Подготавливаю видеоряд…");
+    stopRef.current = false;
+    let audioContext;
+    let recorder;
+    let stream;
+    try {
+      const width = format === "9:16" ? 720 : 1280;
+      const height = format === "9:16" ? 1280 : 720;
+      const canvas = canvasRef.current;
+      canvas.width = width;
+      canvas.height = height;
+      const ctx = canvas.getContext("2d", { alpha: false });
+      const images = await Promise.all(plan.scenes.map(scene => loadImage(scene.image)));
+      const fps = 30;
+      const canvasStream = canvas.captureStream(fps);
+      const tracks = [...canvasStream.getVideoTracks()];
+      let audioElement;
+      if (audioFile && audioUrl) {
+        audioElement = new Audio(audioUrl);
+        audioElement.preload = "auto";
+        await new Promise((resolve, reject) => {
+          audioElement.oncanplaythrough = resolve;
+          audioElement.onerror = () => reject(new Error("Не удалось прочитать аудиофайл."));
+          audioElement.load();
+        });
+        audioContext = new AudioContext();
+        const source = audioContext.createMediaElementSource(audioElement);
+        const destination = audioContext.createMediaStreamDestination();
+        source.connect(destination);
+        destination.stream.getAudioTracks().forEach(track => tracks.push(track));
+        source.connect(audioContext.destination);
+      }
+      stream = new MediaStream(tracks);
+      const mime = ["video/webm;codecs=vp9,opus", "video/webm;codecs=vp8,opus", "video/webm"].find(type => MediaRecorder.isTypeSupported(type));
+      recorder = new MediaRecorder(stream, mime ? { mimeType: mime, videoBitsPerSecond: 5_000_000 } : undefined);
+      const chunks = [];
+      recorder.ondataavailable = event => { if (event.data?.size) chunks.push(event.data); };
+      const completed = new Promise((resolve, reject) => {
+        recorder.onstop = () => resolve(new Blob(chunks, { type: recorder.mimeType || "video/webm" }));
+        recorder.onerror = () => reject(new Error("Браузер не смог записать видео."));
+      });
+      recorder.start(1000);
+      if (audioElement) await audioElement.play();
+
+      const totalMs = plan.scenes.reduce((sum, scene) => sum + scene.duration * 1000, 0);
+      let elapsed = 0;
+      for (let index = 0; index < plan.scenes.length; index++) {
+        const scene = plan.scenes[index];
+        const image = images[index];
+        const sceneMs = scene.duration * 1000;
+        const started = performance.now();
+        while (performance.now() - started < sceneMs) {
+          if (stopRef.current) throw new Error("Экспорт остановлен.");
+          const progress = Math.min(1, (performance.now() - started) / sceneMs);
+          const zoom = 1.02 + progress * 0.08;
+          const imageRatio = image.width / image.height;
+          const canvasRatio = width / height;
+          let drawWidth, drawHeight;
+          if (imageRatio > canvasRatio) { drawHeight = height * zoom; drawWidth = drawHeight * imageRatio; }
+          else { drawWidth = width * zoom; drawHeight = drawWidth / imageRatio; }
+          const drift = scene.motion?.includes("pan") ? (progress - 0.5) * width * 0.07 : 0;
+          const x = (width - drawWidth) / 2 + drift;
+          const y = (height - drawHeight) / 2;
+          ctx.fillStyle = "#050914";
+          ctx.fillRect(0, 0, width, height);
+          ctx.save();
+          ctx.filter = "brightness(0.78) contrast(1.08) saturate(1.08)";
+          ctx.drawImage(image, x, y, drawWidth, drawHeight);
+          ctx.restore();
+
+          const shade = ctx.createLinearGradient(0, height * 0.48, 0, height);
+          shade.addColorStop(0, "rgba(3,8,18,0)");
+          shade.addColorStop(1, "rgba(3,8,18,0.94)");
+          ctx.fillStyle = shade;
+          ctx.fillRect(0, 0, width, height);
+
+          const title = scene.caption || plan.title;
+          ctx.textAlign = "center";
+          ctx.textBaseline = "middle";
+          ctx.font = `700 ${Math.round(width * 0.064)}px Arial, sans-serif`;
+          ctx.lineJoin = "round";
+          ctx.strokeStyle = "rgba(0,0,0,0.9)";
+          ctx.lineWidth = Math.max(4, width * 0.009);
+          ctx.fillStyle = "#ffffff";
+          const lines = wrapText(ctx, title, width * 0.84).slice(0, 3);
+          const lineHeight = width * 0.078;
+          const textY = height * 0.79 - ((lines.length - 1) * lineHeight) / 2;
+          lines.forEach((line, lineIndex) => {
+            const yLine = textY + lineIndex * lineHeight;
+            ctx.strokeText(line, width / 2, yLine);
+            ctx.fillText(line, width / 2, yLine);
+          });
+
+          ctx.fillStyle = "rgba(255,255,255,0.78)";
+          ctx.font = `600 ${Math.round(width * 0.022)}px Arial, sans-serif`;
+          ctx.fillText("N E X O R A", width / 2, height * 0.94);
+          const barWidth = width * 0.72;
+          ctx.fillStyle = "rgba(255,255,255,0.25)";
+          roundedRect(ctx, (width - barWidth) / 2, height * 0.965, barWidth, 7, 4);
+          ctx.fill();
+          ctx.fillStyle = "#8bdce8";
+          roundedRect(ctx, (width - barWidth) / 2, height * 0.965, barWidth * ((elapsed + progress * sceneMs) / totalMs), 7, 4);
+          ctx.fill();
+          await new Promise(resolve => requestAnimationFrame(resolve));
+        }
+        elapsed += sceneMs;
+      }
+      if (audioElement) audioElement.pause();
+      recorder.stop();
+      const blob = await completed;
+      setVideoUrl(URL.createObjectURL(blob));
+      setStatus("Видео собрано. Проверь результат перед публикацией.");
+    } catch (e) {
+      if (recorder && recorder.state !== "inactive") recorder.stop();
+      setError(e.message || "Не удалось собрать видео.");
+      setStatus("");
+    } finally {
+      stream?.getTracks().forEach(track => track.stop());
+      if (audioContext && audioContext.state !== "closed") await audioContext.close();
+      setRendering(false);
+    }
+  }
+
+  function downloadVideo() {
+    if (!videoUrl) return;
+    const link = document.createElement("a");
+    link.href = videoUrl;
+    link.download = "NEXORA-Short.webm";
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+  }
+
+  return (
+    <section className="workspace video-workspace nx-video-studio">
+      <div className="eyebrow">NEXORA / CREATIVE ENGINE 2.0</div>
+      <h2>AI Video Studio</h2>
+      <p className="muted">Сценарий → три AI-изображения → движение камеры → титры → готовый видеоролик. Генерация использует Cloudflare Workers AI и доступный лимит твоего аккаунта.</p>
+
+      <label className="fieldlabel" htmlFor="nx-video-topic">ТЕМА РОЛИКА</label>
+      <textarea id="nx-video-topic" value={topic} onChange={e => setTopic(e.target.value)} maxLength={1200} placeholder="Например: почему астероид Бенну может рассказать о происхождении ингредиентов жизни?" />
+      <div className="video-options">
+        <div><label className="fieldlabel">ФОРМАТ ЭКСПОРТА</label><select value={format} onChange={e => setFormat(e.target.value)}><option value="9:16">Shorts · 9:16</option><option value="16:9">YouTube · 16:9</option></select></div>
+        <div><label className="fieldlabel">СЦЕНЫ</label><div className="nx-fixed-option">3 кинематографические сцены</div></div>
+      </div>
+      <button className="primary video-create" disabled={!topic.trim() || busy} onClick={createPlan}>{busy ? "Разрабатываю…" : "① Создать сценарий и раскадровку"}</button>
+
+      {error && <div className="errorbox" role="alert">{error}</div>}
+      {status && <div className="nx-status" aria-live="polite">{status}</div>}
+
+      {plan && <>
+        <div className="nx-plan">
+          <div className="eyebrow">STORYBOARD</div>
+          <h3>{plan.title || "Новый ролик"}</h3>
+          <div className="nx-hook">{plan.hook}</div>
+          <label className="fieldlabel">ТЕКСТ ДИКТОРА</label>
+          <div className="nx-voiceover">{plan.voiceover}</div>
+          <button className="nx-secondary" onClick={() => navigator.clipboard?.writeText(plan.voiceover || "")}>Копировать озвучку</button>
+          <div className="nx-scenes">
+            {plan.scenes.map((scene, index) => <article className="nx-scene" key={scene.id}>
+              <div className="nx-scene-head"><b>СЦЕНА 0{index + 1}</b><span>{scene.duration} сек.</span></div>
+              {scene.image ? <img src={scene.image} alt={scene.caption} /> : <div className="nx-scene-empty">Изображение ещё не создано</div>}
+              <h4>{scene.caption}</h4>
+              <p>{scene.narration}</p>
+              <small>{scene.visualPrompt}</small>
+            </article>)}
+          </div>
+          <label className="fieldlabel" htmlFor="nx-audio">ОЗВУЧКА (НЕОБЯЗАТЕЛЬНО)</label>
+          <input id="nx-audio" className="nx-audio-input" type="file" accept="audio/*" onChange={e => attachAudio(e.target.files?.[0] || null)} />
+          <p className="nx-help">Можно загрузить готовую русскую озвучку в MP3, WAV или M4A. Она будет добавлена к видеоряду. Если не загрузить аудио, ролик экспортируется без голоса.</p>
+          <div className="nx-actions">
+            <button className="primary" disabled={imageBusy} onClick={createImages}>{imageBusy ? "Создаю сцены…" : scenesReady ? "Пересоздать 3 изображения" : "② Создать AI-изображения сцен"}</button>
+            <button className="primary" disabled={!scenesReady || rendering} onClick={renderVideo}>{rendering ? "Собираю видео…" : "③ Собрать видео"}</button>
+          </div>
+          {rendering && <button className="nx-stop" onClick={() => { stopRef.current = true; }}>Остановить экспорт</button>}
+          {videoUrl && <div className="nx-export">
+            <video src={videoUrl} controls playsInline />
+            <button className="primary" onClick={downloadVideo}>Скачать готовое видео (.webm)</button>
+            <p className="nx-help">Для MP4 открой файл в CapCut и экспортируй в 1080p. На некоторых телефонах браузер может сохранить WebM вместо MP4.</p>
+          </div>}
+          {Array.isArray(plan.factCheck) && plan.factCheck.length > 0 && <div className="nx-factcheck"><b>ПЕРЕД ПУБЛИКАЦИЕЙ ПРОВЕРЬ</b><ul>{plan.factCheck.map((item, index) => <li key={index}>{item}</li>)}</ul></div>}
+        </div>
+      </>}
+      <canvas ref={canvasRef} className="nx-render-canvas" aria-hidden="true" />
+    </section>
+  );
+}
