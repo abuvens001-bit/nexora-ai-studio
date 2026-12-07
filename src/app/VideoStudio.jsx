@@ -45,6 +45,7 @@ export default function VideoStudio() {
   const [busy, setBusy] = useState(false);
   const [imageBusy, setImageBusy] = useState(false);
   const [rendering, setRendering] = useState(false);
+  const [pipelineBusy, setPipelineBusy] = useState(false);
   const [error, setError] = useState("");
   const [status, setStatus] = useState("");
   const [audioFile, setAudioFile] = useState(null);
@@ -70,18 +71,20 @@ export default function VideoStudio() {
       if (!response.ok) throw new Error(data.error || "Не удалось создать план.");
       setPlan(data.plan);
       setStatus("План готов. Следующий шаг — создать три изображения сцен.");
+      return data.plan;
     } catch (e) {
       setError(e.message || "Ошибка подготовки сценария.");
       setStatus("");
+      return null;
     } finally {
       setBusy(false);
     }
   }
 
-  async function createImages() {
-    if (!plan || imageBusy) return;
+  async function createImages(targetPlan = plan) {
+    if (!targetPlan || imageBusy) return null;
     setImageBusy(true); setError(""); setStatus("Создаю изображения сцен. Это может занять несколько минут…");
-    const updated = { ...plan, scenes: [...plan.scenes] };
+    const updated = { ...targetPlan, scenes: targetPlan.scenes.map(scene => ({ ...scene })) };
     setPlan(updated);
     try {
       for (let i = 0; i < updated.scenes.length; i++) {
@@ -98,10 +101,12 @@ export default function VideoStudio() {
         if (i < updated.scenes.length - 1) await wait(1200);
       }
       setStatus("Все три изображения готовы. Добавь озвучку или экспортируй ролик без неё.");
+      return updated;
     } catch (e) {
       setPlan({ ...updated, scenes: [...updated.scenes] });
       setError(e.message || "Ошибка генерации изображений.");
       setStatus("Можно повторить генерацию изображений.");
+      throw e;
     } finally {
       setImageBusy(false);
     }
@@ -113,8 +118,9 @@ export default function VideoStudio() {
     setAudioUrl(file ? URL.createObjectURL(file) : "");
   }
 
-  async function renderVideo() {
-    if (!scenesReady || rendering) return;
+  async function renderVideo(targetPlan = plan) {
+    const targetScenesReady = Boolean(targetPlan?.scenes?.length) && targetPlan.scenes.every(scene => scene.image);
+    if (!targetScenesReady || rendering) return false;
     if (typeof MediaRecorder === "undefined") {
       setError("Этот браузер не поддерживает запись видео. Открой NEXORA AI Studio в Chrome на Android или на компьютере.");
       return;
@@ -131,7 +137,7 @@ export default function VideoStudio() {
       canvas.width = width;
       canvas.height = height;
       const ctx = canvas.getContext("2d", { alpha: false });
-      const images = await Promise.all(plan.scenes.map(scene => loadImage(scene.image)));
+      const images = await Promise.all(targetPlan.scenes.map(scene => loadImage(scene.image)));
       const fps = 30;
       const canvasStream = canvas.captureStream(fps);
       const tracks = [...canvasStream.getVideoTracks()];
@@ -163,10 +169,10 @@ export default function VideoStudio() {
       recorder.start(1000);
       if (audioElement) await audioElement.play();
 
-      const totalMs = plan.scenes.reduce((sum, scene) => sum + scene.duration * 1000, 0);
+      const totalMs = targetPlan.scenes.reduce((sum, scene) => sum + scene.duration * 1000, 0);
       let elapsed = 0;
-      for (let index = 0; index < plan.scenes.length; index++) {
-        const scene = plan.scenes[index];
+      for (let index = 0; index < targetPlan.scenes.length; index++) {
+        const scene = targetPlan.scenes[index];
         const image = images[index];
         const sceneMs = scene.duration * 1000;
         const started = performance.now();
@@ -195,7 +201,7 @@ export default function VideoStudio() {
           ctx.fillStyle = shade;
           ctx.fillRect(0, 0, width, height);
 
-          const title = scene.caption || plan.title;
+          const title = scene.caption || targetPlan.title;
           ctx.textAlign = "center";
           ctx.textBaseline = "middle";
           ctx.font = `700 ${Math.round(width * 0.064)}px Arial, sans-serif`;
@@ -231,14 +237,40 @@ export default function VideoStudio() {
       const blob = await completed;
       setVideoUrl(URL.createObjectURL(blob));
       setStatus("Видео собрано. Проверь результат перед публикацией.");
+      return true;
     } catch (e) {
       if (recorder && recorder.state !== "inactive") recorder.stop();
       setError(e.message || "Не удалось собрать видео.");
       setStatus("");
+      return false;
     } finally {
       stream?.getTracks().forEach(track => track.stop());
       if (audioContext && audioContext.state !== "closed") await audioContext.close();
       setRendering(false);
+    }
+  }
+
+  async function generateShort() {
+    if (!topic.trim() || pipelineBusy || busy || imageBusy || rendering) return;
+    setPipelineBusy(true);
+    setError("");
+    setVideoUrl("");
+    try {
+      setStatus("Этап 1/3 · создаю сценарий и раскадровку…");
+      const generatedPlan = await createPlan();
+      if (!generatedPlan) throw new Error("Не удалось создать сценарий. Исправь запрос и попробуй снова.");
+      setStatus("Этап 2/3 · создаю AI-изображения для трёх сцен…");
+      const illustratedPlan = await createImages(generatedPlan);
+      if (!illustratedPlan || illustratedPlan.scenes.some(scene => !scene.image)) {
+        throw new Error("Не все изображения готовы. Можно повторить создание сцен отдельно.");
+      }
+      setStatus("Этап 3/3 · собираю вертикальное видео для Shorts…");
+      const success = await renderVideo(illustratedPlan);
+      if (!success) throw new Error("Видео не удалось собрать. Проверь сообщение об ошибке и повтори экспорт.");
+    } catch (e) {
+      setError(e.message || "Не удалось создать Shorts.");
+    } finally {
+      setPipelineBusy(false);
     }
   }
 
@@ -256,7 +288,7 @@ export default function VideoStudio() {
     <section className="workspace video-workspace nx-video-studio">
       <div className="eyebrow">NEXORA / CREATIVE ENGINE 2.0</div>
       <h2>AI Video Studio</h2>
-      <p className="muted">Сценарий → три AI-изображения → движение камеры → титры → готовый видеоролик. Генерация использует Cloudflare Workers AI и доступный лимит твоего аккаунта.</p>
+      <p className="muted">Создай вертикальный ролик для YouTube Shorts одним нажатием: сценарий, три AI-сцены, анимированное движение камеры, титры и экспорт видео.</p>
 
       <label className="fieldlabel" htmlFor="nx-video-topic">ТЕМА РОЛИКА</label>
       <textarea id="nx-video-topic" value={topic} onChange={e => setTopic(e.target.value)} maxLength={1200} placeholder="Например: почему астероид Бенну может рассказать о происхождении ингредиентов жизни?" />
@@ -264,7 +296,11 @@ export default function VideoStudio() {
         <div><label className="fieldlabel">ФОРМАТ ЭКСПОРТА</label><select value={format} onChange={e => setFormat(e.target.value)}><option value="9:16">Shorts · 9:16</option><option value="16:9">YouTube · 16:9</option></select></div>
         <div><label className="fieldlabel">СЦЕНЫ</label><div className="nx-fixed-option">3 кинематографические сцены</div></div>
       </div>
-      <button className="primary video-create" disabled={!topic.trim() || busy} onClick={createPlan}>{busy ? "Разрабатываю…" : "① Создать сценарий и раскадровку"}</button>
+      <button className="primary nx-generate-short" disabled={!topic.trim() || pipelineBusy || busy || imageBusy || rendering} onClick={generateShort}>
+        {pipelineBusy ? "Создаю твой Shorts…" : "▶ Generate AI Video for Shorts"}
+      </button>
+      <p className="nx-help">Автоматический процесс: сценарий → AI-изображения → сборка видеоряда. Это не полноценная генерация движущихся сцен: движение камеры создаётся при сборке из изображений.</p>
+      <button className="nx-secondary nx-manual-plan" disabled={!topic.trim() || busy || pipelineBusy} onClick={createPlan}>{busy ? "Разрабатываю…" : "Создать только сценарий вручную"}</button>
 
       {error && <div className="errorbox" role="alert">{error}</div>}
       {status && <div className="nx-status" aria-live="polite">{status}</div>}
