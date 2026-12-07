@@ -95,7 +95,7 @@ export async function POST(req) {
             { role: "system", content: `${truthPolicy}\n\nРЕЖИМ РАБОТЫ:\n${instructions[mode]}` },
             { role: "user", content: prompt }
           ],
-          max_tokens: mode === "video" ? 1800 : 1100,
+          max_tokens: mode === "video" ? 2600 : 1400,
           temperature: 0.25
         }),
         signal: controller.signal,
@@ -115,8 +115,27 @@ export async function POST(req) {
       return error("Провайдер AI временно не смог обработать запрос.", 502);
     }
 
-    const text = data?.result?.response || data?.result?.output_text || data?.result?.choices?.[0]?.message?.content;
-    if (typeof text !== "string" || !text.trim()) return error("AI вернул пустой ответ. Попробуй изменить запрос.", 502);
+    const result = data?.result || {};
+    const candidates = [
+      result.response,
+      result.output_text,
+      result.text,
+      result.content,
+      result.choices?.[0]?.message?.content,
+      result.choices?.[0]?.text,
+      data?.choices?.[0]?.message?.content,
+      data?.output_text
+    ];
+    const text = candidates.find(value => typeof value === "string" && value.trim().length > 0);
+    if (!text) {
+      console.error("Workers AI returned no text", {
+        model,
+        resultKeys: Object.keys(result),
+        finishReason: result?.choices?.[0]?.finish_reason || result?.finish_reason,
+        elapsedMs: Date.now() - startedAt
+      });
+      return error("AI-провайдер не вернул текст. Попробуй ещё раз через минуту.", 502);
+    }
     console.info("Workers AI request completed", { model, elapsedMs: Date.now() - startedAt });
     return NextResponse.json({ text: text.trim(), model }, { headers: { "Cache-Control": "no-store" } });
   } catch (err) {
