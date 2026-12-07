@@ -23,6 +23,13 @@ export default function Home() {
   const [videoTopic, setVideoTopic] = useState("");
   const [videoFormat, setVideoFormat] = useState("9:16");
   const [videoLength, setVideoLength] = useState("45–60 секунд");
+  const [realVideoPrompt, setRealVideoPrompt] = useState("");
+  const [realVideoDuration, setRealVideoDuration] = useState(5);
+  const [realVideoBusy, setRealVideoBusy] = useState(false);
+  const [realVideoStatus, setRealVideoStatus] = useState("");
+  const [realVideoTaskId, setRealVideoTaskId] = useState("");
+  const [realVideoUrl, setRealVideoUrl] = useState("");
+  const [realVideoError, setRealVideoError] = useState("");
   const [visualPrompt, setVisualPrompt] = useState("");
   const [imageBusy, setImageBusy] = useState(false);
   const [imageError, setImageError] = useState("");
@@ -63,6 +70,53 @@ export default function Home() {
     } catch (e) {
       setError(e.message || "Не удалось выполнить запрос.");
     } finally { setBusy(false); }
+  }
+
+
+  async function generateRealVideo() {
+    if (realVideoBusy || realVideoPrompt.trim().length < 20) return;
+    setRealVideoBusy(true);
+    setRealVideoError("");
+    setRealVideoUrl("");
+    setRealVideoTaskId("");
+    setRealVideoStatus("Отправляем запрос провайдеру…");
+    let taskId = "";
+    try {
+      const startResponse = await fetch("/api/video-generate", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ prompt: realVideoPrompt.trim(), duration: realVideoDuration, ratio: videoFormat === "16:9" ? "1280:720" : "720:1280" })
+      });
+      const startData = await startResponse.json();
+      if (!startResponse.ok) throw new Error(startData.error || "Не удалось начать генерацию.");
+      taskId = startData.taskId;
+      setRealVideoTaskId(taskId);
+      setRealVideoStatus("Видео рендерится. Это может занять несколько минут…");
+
+      for (let attempt = 0; attempt < 90; attempt += 1) {
+        await new Promise(resolve => setTimeout(resolve, attempt < 5 ? 7000 : 10000));
+        const pollResponse = await fetch(`/api/video-task?id=${encodeURIComponent(taskId)}`, { cache: "no-store" });
+        const pollData = await pollResponse.json();
+        if (!pollResponse.ok) throw new Error(pollData.error || "Не удалось проверить статус генерации.");
+        const status = String(pollData.status || "").toUpperCase();
+        if (status === "SUCCEEDED" || status === "COMPLETED") {
+          if (!pollData.videoUrl) throw new Error("Провайдер завершил задачу, но не вернул ссылку на видео.");
+          setRealVideoUrl(pollData.videoUrl);
+          setRealVideoStatus("Готово — настоящее AI-видео создано.");
+          return;
+        }
+        if (status === "FAILED" || status === "CANCELED" || status === "CANCELLED") {
+          throw new Error(pollData.failure || "Генерация не удалась.");
+        }
+        setRealVideoStatus(status === "THROTTLED" ? "Задача ожидает свободного ресурса…" : "Видео генерируется…");
+      }
+      setRealVideoStatus("Генерация всё ещё выполняется. ID задачи сохранён — можно проверить позже.");
+    } catch (e) {
+      setRealVideoError(e.message || "Ошибка генерации видео.");
+      setRealVideoStatus(taskId ? "Задача могла продолжить работу у провайдера. Не запускай её повторно сразу." : "");
+    } finally {
+      setRealVideoBusy(false);
+    }
   }
 
   async function generateKeyframe() {
@@ -119,17 +173,27 @@ export default function Home() {
         <header><div><div className="eyebrow">NEXORA / WORKSPACE</div><h1>{nav.find(x=>x[0]===tab)?.[1] || "Обзор"}</h1></div><div className="badge">● ЛИЧНАЯ СТУДИЯ</div></header>
 
         {tab==="Video Studio" && <section className="workspace video-workspace">
-          <div className="eyebrow">NEXORA / AI VIDEO PIPELINE</div><h2>Создай YouTube Shorts</h2>
-          <p className="muted">Подготовь понятное техническое задание для человека, который будет собирать ролик: сценарий, таймкоды, кадры, текст на экране, звук и монтаж. Автоматическую сборку видео пока не запускаем.</p>
-          <label className="fieldlabel" htmlFor="video-topic">ТЕМА ВИДЕО</label>
-          <textarea id="video-topic" value={videoTopic} onChange={e=>setVideoTopic(e.target.value)} maxLength={5000} placeholder="Например: Что скрывается под ледяной поверхностью Европы — спутника Юпитера?"/>
-          <div className="video-options"><div><label className="fieldlabel">ФОРМАТ</label><select value={videoFormat} onChange={e=>setVideoFormat(e.target.value)}><option value="9:16">YouTube Shorts · 9:16</option><option value="16:9">Обычное видео · 16:9</option></select></div><div><label className="fieldlabel">ДЛИТЕЛЬНОСТЬ</label><select value={videoLength} onChange={e=>setVideoLength(e.target.value)}><option>30 секунд</option><option>45–60 секунд</option><option>до 90 секунд</option></select></div></div>
-          <button className="primary video-create" disabled={busy||!videoTopic.trim()} onClick={()=>{const request=`Создай подробное, готовое к ручному производству техническое задание для автора/монтажёра NEXORA YouTube Shorts. Тема: ${videoTopic}. Формат кадра: ${videoFormat}. Длительность: ${videoLength}. Цель — удержать внимание и побудить зрителя подписаться или оставить осмысленный комментарий, без манипуляций и ложного кликбейта. Дай: сильный хук в первые 1–2 секунды; полный естественный текст диктора; покадровую раскадровку с таймкодами; что именно должен сделать человек при создании каждого кадра; экранные надписи; англоязычные промпты для визуалов; ракурс и движение камеры; музыку и звуковые эффекты; монтажные указания; финальный призыв к действию; список фактов и источников, которые нужно проверить перед публикацией. Не генерируй видео автоматически и не утверждай, что медиа уже созданы. Не выдумывай факты.`;setPrompt(request);generate("video",request);}}> {busy?"Создаю план…":"Создать сценарий и раскадровку →"} </button>
-          {error && <div className="errorbox">{error}</div>}
-          {result && <div className="result"><div className="resulthead"><b>VIDEO BLUEPRINT</b><button onClick={save}>Сохранить проект</button></div><pre>{result}</pre><button onClick={()=>navigator.clipboard?.writeText(result)}>Копировать раскадровку</button></div>}
-          <div className="keyframe-box"><div className="eyebrow">AI KEYFRAME GENERATOR</div><h3>Создать визуальный кадр</h3><p className="muted">FLUX.1 schnell · Cloudflare Workers AI. Бесплатный дневной лимит аккаунта Cloudflare ограничен.</p>
+          <div className="eyebrow">NEXORA / REAL AI VIDEO PIPELINE</div>
+          <h2>Генерация настоящего AI-видео</h2>
+          <p className="muted">Теперь здесь подключён реальный video-to-video провайдерный API: модель создаёт движущийся видеоклип, а не слайд-шоу из статичных картинок. Один запуск создаёт отдельный клип на 5 или 10 секунд. Полный Shorts из нескольких сцен и монтажная шкала — следующий этап.</p>
+
+          <div className="pipeline-note"><b>Перед запуском</b><br/>Для генерации нужны активный Runway API-ключ и доступные кредиты. Каждый запуск может расходовать платные кредиты провайдера. Само приложение не запускает генерацию без нажатия кнопки.</div>
+          <label className="fieldlabel" htmlFor="real-video-prompt">ОПИШИ ВИДЕО</label>
+          <textarea id="real-video-prompt" value={realVideoPrompt} onChange={e=>setRealVideoPrompt(e.target.value)} maxLength={1800} placeholder="Например: Cinematic documentary shot of a spacecraft approaching Europa, Jupiter enormous in the background, realistic ice surface, subtle camera push-in, physically plausible lighting, detailed science documentary style."/>
+          <div className="video-options">
+            <div><label className="fieldlabel" htmlFor="real-video-ratio">ФОРМАТ</label><select id="real-video-ratio" value={videoFormat} onChange={e=>setVideoFormat(e.target.value)}><option value="9:16">Вертикальный · 9:16</option><option value="16:9">Горизонтальный · 16:9</option></select></div>
+            <div><label className="fieldlabel" htmlFor="real-video-duration">ДЛИТЕЛЬНОСТЬ КЛИПА</label><select id="real-video-duration" value={realVideoDuration} onChange={e=>setRealVideoDuration(Number(e.target.value))}><option value={5}>5 секунд</option><option value={10}>10 секунд</option></select></div>
+          </div>
+          <button className="primary video-create" disabled={realVideoBusy||realVideoPrompt.trim().length<20} onClick={generateRealVideo}>{realVideoBusy?"Генерируется настоящее видео…":"Сгенерировать AI-видео →"}</button>
+          {realVideoStatus && <div className="pipeline-note"><b>Статус:</b> {realVideoStatus}{realVideoTaskId && <><br/><small>ID задачи: {realVideoTaskId}</small></>}</div>}
+          {realVideoError && <div className="errorbox">{realVideoError}</div>}
+          {realVideoUrl && <div className="generated-frame real-video-result"><video src={realVideoUrl} controls playsInline preload="metadata" style={{width:"100%",maxWidth:520,borderRadius:16}}/><a href={realVideoUrl} target="_blank" rel="noreferrer">Открыть / сохранить готовое видео ↗</a></div>}
+
+          <div className="keyframe-box">
+            <div className="eyebrow">AI KEYFRAME GENERATOR</div><h3>Создать изображение для будущей сцены</h3>
+            <p className="muted">Изображение можно использовать как концепт или отправную точку для image-to-video. Само по себе оно не является видео.</p>
             <textarea value={visualPrompt} onChange={e=>setVisualPrompt(e.target.value)} maxLength={2048} placeholder="Опиши один кадр: объект, действие, окружение, ракурс камеры, свет и атмосферу..."/>
-            <button className="primary" disabled={imageBusy||!visualPrompt.trim()} onClick={generateKeyframe}>{imageBusy?"Создаю изображение…":"Сгенерировать кадр →"}</button>
+            <button className="primary" disabled={imageBusy||!visualPrompt.trim()} onClick={generateKeyframe}>{imageBusy?"Создаю изображение…":"Сгенерировать изображение →"}</button>
             {imageError && <div className="errorbox">{imageError}</div>}
             {generatedImage && <div className="generated-frame"><img src={generatedImage} alt="Сгенерированный визуальный кадр NEXORA"/><a href={generatedImage} download="nexora-keyframe.jpg">Сохранить изображение</a></div>}
           </div>
