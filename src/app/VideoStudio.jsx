@@ -70,7 +70,7 @@ export default function VideoStudio() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ topic: topic.trim(), videoType, durationSeconds })
       });
-      const data = await response.json();
+      const data = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(data.error || "Не удалось создать план.");
       setPlan(data.plan);
       setStatus(`План готов: ${data.plan.scenes.length} сцен, ${Math.floor(data.plan.durationSeconds / 60)} мин ${data.plan.durationSeconds % 60} сек. Теперь создай изображения.`);
@@ -102,7 +102,7 @@ export default function VideoStudio() {
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ prompt: updated.scenes[i].visualPrompt + `, cinematic photorealism, ${format === "9:16" ? "vertical composition 9:16" : "horizontal composition 16:9"}, high detail, no text, no watermark`, aspectRatio: format })
         });
-        const data = await response.json();
+        const data = await response.json().catch(() => ({}));
         if (!response.ok) throw new Error(data.error || `Не удалось создать сцену ${i + 1}.`);
         updated.scenes[i] = { ...updated.scenes[i], image: data.image };
         setPlan({ ...updated, scenes: [...updated.scenes] });
