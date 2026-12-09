@@ -300,12 +300,12 @@ export default function VideoStudio() {
       setStatus("Этап 1/3 · создаю сценарий и раскадровку…");
       const generatedPlan = await createPlan();
       if (!generatedPlan) throw new Error("Не удалось создать сценарий. Исправь запрос и попробуй снова.");
-      setStatus("Этап 2/3 · создаю AI-изображения для трёх сцен…");
+      setStatus(`Этап 2/3 · создаю ${generatedPlan.scenes.length} AI-изображений…`);
       const illustratedPlan = await createImages(generatedPlan);
       if (!illustratedPlan || illustratedPlan.scenes.some(scene => !scene.image)) {
         throw new Error("Не все изображения готовы. Можно повторить создание сцен отдельно.");
       }
-      setStatus("Этап 3/3 · собираю вертикальное видео для Shorts…");
+      setStatus(`Этап 3/3 · собираю ${videoType === "short" ? "вертикальный Shorts" : "горизонтальное длинное видео"}…`);
       const success = await renderVideo(illustratedPlan);
       if (!success) throw new Error("Видео не удалось собрать. Проверь сообщение об ошибке и повтори экспорт.");
     } catch (e) {
@@ -319,7 +319,7 @@ export default function VideoStudio() {
     if (!videoUrl) return;
     const link = document.createElement("a");
     link.href = videoUrl;
-    link.download = "NEXORA-Short.webm";
+    link.download = `NEXORA-${videoType === "short" ? "Short" : "Long-Video"}-${durationSeconds}s.webm`;
     document.body.appendChild(link);
     link.click();
     link.remove();
