@@ -92,6 +92,10 @@ export default function VideoStudio() {
     setPlan(updated);
     try {
       for (let i = 0; i < updated.scenes.length; i++) {
+        if (updated.scenes[i].image) {
+          setStatus(`Сцена ${i + 1} из ${updated.scenes.length} уже готова — пропускаю.`);
+          continue;
+        }
         setStatus(`Создаю сцену ${i + 1} из ${updated.scenes.length}…`);
         const response = await fetch("/api/image", {
           method: "POST",
@@ -102,7 +106,8 @@ export default function VideoStudio() {
         if (!response.ok) throw new Error(data.error || `Не удалось создать сцену ${i + 1}.`);
         updated.scenes[i] = { ...updated.scenes[i], image: data.image };
         setPlan({ ...updated, scenes: [...updated.scenes] });
-        if (i < updated.scenes.length - 1) await wait(20_500);
+        const hasPendingScene = updated.scenes.slice(i + 1).some(scene => !scene.image);
+        if (hasPendingScene) await wait(20_500);
       }
       setStatus(`Все ${updated.scenes.length} изображения готовы. Добавь озвучку или экспортируй ролик без неё.`);
       return updated;
@@ -145,7 +150,9 @@ export default function VideoStudio() {
     let recorder;
     let stream;
     try {
-      const profile = getExportProfile(format);
+      const isConstrainedMobile = window.matchMedia("(max-width: 768px)").matches
+        || (typeof navigator.deviceMemory === "number" && navigator.deviceMemory <= 4);
+      const profile = getExportProfile(format, isConstrainedMobile);
       const { width, height, fps } = profile;
       const canvas = canvasRef.current;
       canvas.width = width;
