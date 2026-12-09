@@ -1,30 +1,29 @@
 function decode(value = "") {
   return String(value)
-    .replace(/<!\\[CDATA\\[/g, "")
-    .replace(/\\]\\]>/g, "")
+    .replace(/<!\[CDATA\[/g, "")
+    .replace(/\]\]>/g, "")
     .replace(/&lt;/g, "<")
     .replace(/&gt;/g, ">")
     .replace(/&amp;/g, "&")
     .replace(/&quot;/g, '"')
     .replace(/&#39;|&apos;/g, "'")
-    .replace(/&#(\\d+);/g, (_, n) => String.fromCodePoint(Number(n)))
-    .replace(/&#x([\\da-f]+);/gi, (_, n) => String.fromCodePoint(parseInt(n, 16)));
+    .replace(/&#(\d+);/g, (_, n) => String.fromCodePoint(Number(n)))
+    .replace(/&#x([\da-f]+);/gi, (_, n) => String.fromCodePoint(parseInt(n, 16)));
 }
 
 function textOnly(value = "") {
-  return decode(value).replace(/<[^>]*>/g, " ").replace(/\\s+/g, " ").trim();
+  return decode(value).replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim();
 }
 
 function tagValue(xml, name) {
-  const escaped = name.replace(/[.*+?^{}()|[\\]\\\\]/g, "\\\\$&");
-  const match = xml.match(new RegExp(`<(?:[\\w.-]+:)?${escaped}\\b[^>]*>([\\s\\S]*?)<\\/(?:[\\w.-]+:)?${escaped}\\s*>`, "i"));
-  return match?.[1] || "";
+  const pattern = new RegExp(`<(?:[\\w.-]+:)?${name}\\b[^>]*>([\\s\\S]*?)<\\/(?:[\\w.-]+:)?${name}\\s*>`, "i");
+  return xml.match(pattern)?.[1] || "";
 }
 
 export function parseYouTubeFeed(xml, limit = 20) {
   if (typeof xml !== "string" || !xml.trim()) return [];
   const items = [];
-  const pattern = /<item\\b[^>]*>([\\s\\S]*?)<\\/item>/gi;
+  const pattern = /<item\b[^>]*>([\s\S]*?)<\/item>/gi;
   let match;
   while ((match = pattern.exec(xml)) && items.length < limit) {
     const entry = match[1];
