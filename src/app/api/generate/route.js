@@ -74,7 +74,10 @@ export async function POST(req) {
   const accountId = process.env.CLOUDFLARE_ACCOUNT_ID;
   const token = process.env.CLOUDFLARE_API_TOKEN;
   // Use the active fast FP8 variant by default; it is intended for lower-latency generation.
-  const model = process.env.CLOUDFLARE_MODEL || "@cf/qwen/qwen3.8-27b";
+  const configuredModel = process.env.CLOUDFLARE_MODEL;
+  const model = !configuredModel || configuredModel === "@cf/meta/llama-3.1-8b-instruct-fp8-fast"
+    ? "@cf/qwen/qwen3.8-27b"
+    : configuredModel;
   if (!accountId || !token) return error("AI пока не настроен: проверь CLOUDFLARE_ACCOUNT_ID и CLOUDFLARE_API_TOKEN в Vercel.", 503);
 
   const controller = new AbortController();
