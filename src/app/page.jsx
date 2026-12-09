@@ -67,7 +67,7 @@ export default function Home() {
     if (!visualPrompt.trim() || imageBusy) return;
     setImageBusy(true); setImageError(""); setGeneratedImage("");
     try {
-      const response = await fetch("/api/image", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ prompt: visualPrompt }) });
+      const response = await fetch("/api/image", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ prompt: visualPrompt, aspectRatio: videoFormat }) });
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || "Не удалось создать изображение.");
       setGeneratedImage(data.image);
