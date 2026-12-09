@@ -24,14 +24,10 @@ export function authorizeAgent(request) {
 }
 
 export function agentError(auth) {
-  return Response.json(
-    { error: auth.error },
-    {
-      status: auth.status,
-      headers: {
-        "Cache-Control": "no-store",
-        "WWW-Authenticate": auth.status === 401 ? 'Bearer realm="NEXORA AI Studio"' : undefined
-      }
-    }
-  );
+  const headers = { "Cache-Control": "no-store" };
+  if (auth.status === 401) {
+    headers["WWW-Authenticate"] = 'Bearer realm="NEXORA AI Studio"';
+  }
+
+  return Response.json({ error: auth.error }, { status: auth.status, headers });
 }
