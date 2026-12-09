@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import VideoStudio from "./VideoStudio";
+import { createProjectBackup, mergeProjectBackup } from "../lib/project-backup.mjs";
 
 const nav = [
   ["Overview", "Обзор"], ["Video Studio", "Video Studio"], ["Script Studio", "Сценарии"], ["Research Lab", "Исследования"], ["YouTube Intelligence", "YouTube Intelligence"],
@@ -21,6 +22,7 @@ export default function Home() {
   const [error, setError] = useState("");
   const [projects, setProjects] = useState([]);
   const [ready, setReady] = useState(false);
+  const [backupMessage, setBackupMessage] = useState("");
   const [videoTopic, setVideoTopic] = useState("");
   const [videoFormat, setVideoFormat] = useState("9:16");
   const [videoLength, setVideoLength] = useState("45–60 секунд");
@@ -89,6 +91,37 @@ export default function Home() {
 
   function remove(id) { persist(projects.filter(p => p.id !== id)); }
 
+  function exportProjects() {
+    if (!projects.length) {
+      setBackupMessage("Пока нечего экспортировать — сначала сохрани проект.");
+      return;
+    }
+    const backup = createProjectBackup(projects);
+    const blob = new Blob([JSON.stringify(backup, null, 2)], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = "nexora-projects-" + new Date().toISOString().slice(0, 10) + ".json";
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    setBackupMessage("Резервная копия создана: " + projects.length + " проектов.");
+  }
+
+  async function importProjects(file) {
+    if (!file) return;
+    try {
+      const result = mergeProjectBackup(await file.text(), projects);
+      persist(result.projects);
+      setBackupMessage(result.importedCount
+        ? "Импортировано проектов: " + result.importedCount + "."
+        : "Новых проектов не найдено: все записи уже есть или файл пуст.");
+    } catch (e) {
+      setBackupMessage(e.message || "Не удалось импортировать резервную копию.");
+    }
+  }
+
   const visibleYtItems = ytItems.filter(item => `${item.title} ${item.summary}`.toLowerCase().includes(ytSearch.toLowerCase()));
 
   useEffect(() => { if (tab === "YouTube Intelligence" && ytItems.length === 0 && !ytBusy && !ytError) refreshYouTube(); }, [tab]);
@@ -146,7 +179,7 @@ export default function Home() {
           {result && <div className="result"><div className="resulthead"><b>РЕЗУЛЬТАТ</b><button onClick={save}>Сохранить в проекты</button></div><pre>{result}</pre><button onClick={()=>navigator.clipboard?.writeText(result)}>Копировать текст</button></div>}
         </section>}
 
-        {tab==="Projects" && <section className="workspace"><div className="eyebrow">LOCAL LIBRARY</div><h2>Твои проекты</h2><p className="muted">Сейчас материалы сохраняются только в этом браузере и на этом устройстве.</p>{!ready?<p>Загрузка…</p>:projects.length===0?<div className="empty">Пока нет сохранённых проектов. Создай материал в студии и нажми «Сохранить».</div>:projects.map(p=><article className="project" key={p.id}><div><small>{p.date} · {p.mode}</small><h3>{p.title}</h3><p>{p.text.slice(0,180)}{p.text.length>180?"…":""}</p></div><button onClick={()=>{setPrompt(p.prompt);setResult(p.text);setMode(p.mode);setTab(p.mode==="video"?"Video Studio":"Script Studio");}}>Открыть</button><button className="danger" onClick={()=>remove(p.id)}>Удалить</button></article>)}</section>}
+        {tab==="Projects" && <section className="workspace"><div className="eyebrow">LOCAL LIBRARY</div><h2>Твои проекты</h2><p className="muted">Материалы хранятся в этом браузере. Создавай резервную копию JSON, чтобы перенести их на другое устройство или восстановить позже.</p><div className="project-backup-actions"><button onClick={exportProjects}>↓ Экспортировать копию</button><label className="project-import-button">↑ Импортировать копию<input type="file" accept=".json,application/json" onChange={e=>{importProjects(e.target.files?.[0]);e.target.value="";}}/></label></div>{backupMessage && <p className="backup-message" role="status">{backupMessage}</p>}{!ready?<p>Загрузка…</p>:projects.length===0?<div className="empty">Пока нет сохранённых проектов. Создай материал в студии и нажми «Сохранить».</div>:projects.map(p=><article className="project" key={p.id}><div><small>{p.date} · {p.mode}</small><h3>{p.title}</h3><p>{p.text.slice(0,180)}{p.text.length>180?"…":""}</p></div><button onClick={()=>{setPrompt(p.prompt);setResult(p.text);setMode(p.mode);setTab(p.mode==="video"?"Video Studio":"Script Studio");}}>Открыть</button><button className="danger" onClick={()=>remove(p.id)}>Удалить</button></article>)}</section>}
 
         {tab==="Security" && <section className="workspace"><div className="eyebrow">SECURITY STATUS</div><h2>Безопасность</h2><div className="securityrow"><span>API-ключи</span><b>Хранятся на сервере через переменные Vercel</b></div><div className="securityrow"><span>Проверка запросов</span><b>Origin, размер тела, лимит запросов</b></div><div className="securityrow"><span>HTTP-заголовки</span><b>Базовые защитные заголовки включены</b></div><div className="securityrow"><span>Облачная авторизация</span><b className="warn">Ещё не реализована</b></div><div className="securityrow"><span>Облачная база данных</span><b className="warn">Ещё не подключена</b></div><div className="securityrow"><span>Резервное копирование</span><b className="warn">Не настроено</b></div><p className="muted">Не сохраняй пароли, API-ключи или личные секреты в проектах.</p></section>}
         <footer>NEXORA AI STUDIO <span>BUILDING THE NEXT IDEA</span></footer>
