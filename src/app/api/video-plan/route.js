@@ -62,7 +62,7 @@ export async function POST(req) {
   const videoType = body?.videoType === "long" ? "long" : "short";
   const requestedDuration = Number(body?.durationSeconds);
   const durationSeconds = videoType === "short" ? Math.max(20, Math.min(90, Number.isFinite(requestedDuration) ? requestedDuration : 45)) : Math.max(180, Math.min(1200, Number.isFinite(requestedDuration) ? requestedDuration : 300));
-  const sceneCount = Math.min(40, Math.max(3, Math.ceil(durationSeconds / 45)));
+  const sceneCount = Math.min(16, Math.max(3, Math.ceil(durationSeconds / 45)));
   if (!topic) return fail("Укажи тему видео.", 400);
   if (topic.length > 1200) return fail("Тема слишком длинная.", 400);
 
@@ -75,7 +75,7 @@ export async function POST(req) {
   if (!accountId || !token) return fail("Текстовый AI не настроен. Проверь серверные CLOUDFLARE_ACCOUNT_ID и CLOUDFLARE_API_TOKEN.", 503);
 
   const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), 50_000);
+  const timeout = setTimeout(() => controller.abort(), 55_000);
   try {
     const response = await fetch(`https://api.cloudflare.com/client/v4/accounts/${accountId}/ai/run/${model}`, {
       method: "POST",
@@ -85,8 +85,9 @@ export async function POST(req) {
           { role: "system", content: SYSTEM },
           { role: "user", content: `Создай план NEXORA для темы: ${topic}. Тип: ${videoType === "short" ? "YouTube Shorts, вертикальный 9:16" : "длинное YouTube-видео, горизонтальный 16:9"}. Целевая длительность: ${durationSeconds} секунд. Создай ровно ${sceneCount} сцен, с разными визуальными моментами и логичной структурой.` }
         ],
-        max_tokens: 8192,
-        temperature: 0.35
+        max_tokens: Math.min(5600, 1900 + sceneCount * 230),
+        temperature: 0.35,
+        chat_template_kwargs: { enable_thinking: false }
       }),
       signal: controller.signal,
       cache: "no-store"
@@ -122,7 +123,7 @@ export async function POST(req) {
     if (plan.scenes.length !== sceneCount) return fail(`AI вернул ${plan.scenes.length} сцен вместо ${sceneCount}. Повтори запрос или выбери меньшую длительность.`, 502);
     return NextResponse.json({ plan, model, videoType, durationSeconds }, { headers: { "Cache-Control": "no-store" } });
   } catch (error) {
-    if (error?.name === "AbortError") return fail("AI не успел подготовить сценарий за 50 секунд. Попробуй ещё раз или выбери меньшую длительность.", 504);
+    if (error?.name === "AbortError") return fail("AI не успел подготовить сценарий за 55 секунд. Попробуй ещё раз или выбери меньшую длительность. Если создаёшь длинное видео, начни с 3–5 минут.", 504);
     console.error("Video plan network error", error?.message);
     return fail("Не удалось связаться с AI-провайдером.", 502);
   } finally {
