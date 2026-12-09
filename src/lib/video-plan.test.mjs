@@ -19,6 +19,7 @@ test("normalizes a valid three-scene plan", () => {
   assert.equal(result.scenes.length, 3);
   assert.deepEqual(result.scenes.map(scene => scene.id), [1, 2, 3]);
   assert.equal(result.factCheck.length, 1);
+  assert.equal(result.scenes.reduce((sum, scene) => sum + scene.duration, 0), 45);
 });
 
 test("rejects missing required text and incorrect scene count", () => {
@@ -31,13 +32,25 @@ test("clamps scene duration and limits generated text lengths", () => {
   input.scenes[0].duration = 99;
   input.scenes[0].caption = "x".repeat(200);
   const result = normalizeVideoPlan(input);
-  assert.equal(result.scenes[0].duration, 12);
+  assert.equal(result.scenes[0].duration, 35);
   assert.equal(result.scenes[0].caption.length, 90);
 });
 
 test("parses JSON wrapped in a markdown code fence", () => {
   const result = parseVideoPlan("```json\n" + JSON.stringify(validPlan) + "\n```");
   assert.equal(result.title, validPlan.title);
+});
+
+test("supports the minimum twenty-second Shorts duration", () => {
+  const result = normalizeVideoPlan(validPlan, 20);
+  assert.equal(result.scenes.reduce((sum, scene) => sum + scene.duration, 0), 20);
+});
+
+test("supports a twenty-minute long-form plan", () => {
+  const longPlan = { ...validPlan, scenes: Array.from({ length: 27 }, (_, index) => ({ ...validPlan.scenes[index % 3], id: index + 1, duration: 40 })) };
+  const result = normalizeVideoPlan(longPlan, 1200);
+  assert.equal(result.scenes.length, 27);
+  assert.equal(result.scenes.reduce((sum, scene) => sum + scene.duration, 0), 1200);
 });
 
 test("rejects malformed JSON and non-JSON text", () => {
