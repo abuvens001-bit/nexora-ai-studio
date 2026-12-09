@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { extractProviderText, parseVideoPlan } from "../../../lib/video-plan.mjs";
 
 export const runtime = "nodejs";
-export const maxDuration = 120;
+export const maxDuration = 60;
 
 const WINDOW_MS = 60_000;
 const MAX_REQUESTS = 5;
@@ -68,11 +68,14 @@ export async function POST(req) {
 
   const accountId = process.env.CLOUDFLARE_ACCOUNT_ID;
   const token = process.env.CLOUDFLARE_API_TOKEN;
-  const model = process.env.CLOUDFLARE_MODEL || "@cf/meta/llama-3.1-8b-instruct-fp8-fast";
+  const configuredModel = process.env.CLOUDFLARE_MODEL;
+  const model = !configuredModel || configuredModel === "@cf/meta/llama-3.1-8b-instruct-fp8-fast"
+    ? "@cf/qwen/qwen3.8-27b"
+    : configuredModel;
   if (!accountId || !token) return fail("Текстовый AI не настроен. Проверь серверные CLOUDFLARE_ACCOUNT_ID и CLOUDFLARE_API_TOKEN.", 503);
 
   const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), 90_000);
+  const timeout = setTimeout(() => controller.abort(), 50_000);
   try {
     const response = await fetch(`https://api.cloudflare.com/client/v4/accounts/${accountId}/ai/run/${model}`, {
       method: "POST",
@@ -119,7 +122,7 @@ export async function POST(req) {
     if (plan.scenes.length !== sceneCount) return fail(`AI вернул ${plan.scenes.length} сцен вместо ${sceneCount}. Повтори запрос или выбери меньшую длительность.`, 502);
     return NextResponse.json({ plan, model, videoType, durationSeconds }, { headers: { "Cache-Control": "no-store" } });
   } catch (error) {
-    if (error?.name === "AbortError") return fail("AI не успел подготовить сценарий за 90 секунд. Попробуй ещё раз или выбери меньшую длительность.", 504);
+    if (error?.name === "AbortError") return fail("AI не успел подготовить сценарий за 50 секунд. Попробуй ещё раз или выбери меньшую длительность.", 504);
     console.error("Video plan network error", error?.message);
     return fail("Не удалось связаться с AI-провайдером.", 502);
   } finally {
