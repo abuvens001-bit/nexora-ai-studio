@@ -53,6 +53,8 @@ export default function VideoStudio() {
   const [audioUrl, setAudioUrl] = useState("");
   const [videoUrl, setVideoUrl] = useState("");
   const [format, setFormat] = useState("9:16");
+  const [videoType, setVideoType] = useState("short");
+  const [durationSeconds, setDurationSeconds] = useState(45);
   const canvasRef = useRef(null);
   const stopRef = useRef(false);
 
@@ -66,7 +68,7 @@ export default function VideoStudio() {
       const response = await fetch("/api/video-plan", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ topic: topic.trim() })
+        body: JSON.stringify({ topic: topic.trim(), videoType, durationSeconds })
       });
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || "Не удалось создать план.");
@@ -327,18 +329,19 @@ export default function VideoStudio() {
     <section className="workspace video-workspace nx-video-studio">
       <div className="eyebrow">NEXORA / CREATIVE ENGINE 2.0</div>
       <h2>AI Video Studio</h2>
-      <p className="muted">Создай вертикальный ролик для YouTube Shorts одним нажатием: сценарий, три AI-сцены, анимированное движение камеры, титры и экспорт видео.</p>
+      <p className="muted">Создавай Shorts от 20 до 90 секунд или длинные видео от 3 до 20 минут: AI-сценарий, раскадровка, визуальные сцены и экспорт.</p>
 
       <label className="fieldlabel" htmlFor="nx-video-topic">ТЕМА РОЛИКА</label>
       <textarea id="nx-video-topic" value={topic} onChange={e => setTopic(e.target.value)} maxLength={1200} placeholder="Например: почему астероид Бенну может рассказать о происхождении ингредиентов жизни?" />
       <div className="video-options">
-        <div><label className="fieldlabel">ФОРМАТ ЭКСПОРТА</label><select value={format} onChange={e => setFormat(e.target.value)}><option value="9:16">Shorts · 9:16</option><option value="16:9">YouTube · 16:9</option></select></div>
-        <div><label className="fieldlabel">СЦЕНЫ</label><div className="nx-fixed-option">3 кинематографические сцены</div></div>
+        <div><label className="fieldlabel">ТИП ВИДЕО</label><select value={videoType} onChange={e => { setVideoType(e.target.value); setDurationSeconds(e.target.value === "short" ? 45 : 300); setFormat(e.target.value === "short" ? "9:16" : "16:9"); }}><option value="short">YouTube Shorts · 20–90 секунд</option><option value="long">Длинное видео · 3–20 минут</option></select></div>
+        <div><label className="fieldlabel">ДЛИТЕЛЬНОСТЬ</label><select value={durationSeconds} onChange={e => setDurationSeconds(Number(e.target.value))}>{(videoType === "short" ? [{value:20,label:"20 секунд"},{value:30,label:"30 секунд"},{value:45,label:"45 секунд"},{value:60,label:"60 секунд"},{value:90,label:"90 секунд"}] : [{value:180,label:"3 минуты"},{value:300,label:"5 минут"},{value:600,label:"10 минут"},{value:900,label:"15 минут"},{value:1200,label:"20 минут"}]).map(option => <option key={option.value} value={option.value}>{option.label}</option>)}</select></div>
       </div>
+      <p className="nx-help">Система создаёт раскадровку нужной длины и собирает ролик из AI-изображений с движением камеры. Это не генерация полноценного движущегося видео нейросетью.</p>
       <button className="primary nx-generate-short" disabled={!topic.trim() || pipelineBusy || busy || imageBusy || rendering} onClick={generateShort}>
-        {pipelineBusy ? "Создаю твой Shorts…" : "▶ Generate AI Video for Shorts"}
+        {pipelineBusy ? "Создаю видео…" : videoType === "short" ? "▶ Создать AI Shorts" : "▶ Создать длинное AI-видео"}
       </button>
-      <p className="nx-help">Автоматический процесс: сценарий → AI-изображения → сборка видеоряда. Это не полноценная генерация движущихся сцен: движение камеры создаётся при сборке из изображений.</p>
+      <p className="nx-help">Автоматический процесс: сценарий → AI-изображения → сборка видеоряда. Итоговая длительность соответствует выбранной настройке; движение камеры создаётся при сборке из изображений.</p>
       <button className="nx-secondary nx-manual-plan" disabled={!topic.trim() || busy || pipelineBusy} onClick={createPlan}>{busy ? "Разрабатываю…" : "Создать только сценарий вручную"}</button>
 
       {error && <div className="errorbox" role="alert">{error}</div>}
