@@ -7,7 +7,8 @@ const document = {
   info: {
     title: "NEXORA AI Studio Agent API",
     version: "1.0.0",
-    description: "A narrowly scoped API for an explicitly authorized ChatGPT integration. It can check service health and request text-based NEXORA content generation. It cannot access account settings, project files, credentials, billing, or deployment controls."
+    description:
+      "A narrowly scoped API for an explicitly authorized ChatGPT integration. It can check service health and request text-based NEXORA content generation. It cannot access account settings, project files, credentials, billing, or deployment controls."
   },
   servers: [{ url: "https://nexora-ai-studio-indol.vercel.app" }],
   security: [{ bearerAuth: [] }],
@@ -19,7 +20,21 @@ const document = {
         responses: {
           "200": {
             description: "Connection is active",
-            content: { "application/json": { schema: { type: "object", properties: { service: { type: "string" }, status: { type: "string" }, version: { type: "string" }, capabilities: { type: "array", items: { type: "string" } }, generationModes: { type: "array", items: { type: "string" } }, note: { type: "string" } } } } }
+            content: {
+              "application/json": {
+                schema: {
+                  type: "object",
+                  properties: {
+                    service: { type: "string" },
+                    status: { type: "string" },
+                    version: { type: "string" },
+                    capabilities: { type: "array", items: { type: "string" } },
+                    generationModes: { type: "array", items: { type: "string" } },
+                    note: { type: "string" }
+                  }
+                }
+              }
+            }
           },
           "401": { description: "Missing or invalid bearer token" },
           "503": { description: "Integration is not configured" }
@@ -30,7 +45,8 @@ const document = {
       post: {
         operationId: "generateNexoraContent",
         summary: "Generate text or a video production brief",
-        description: "Creates text with the configured Cloudflare Workers AI provider. The video mode creates a production brief and storyboard, not a rendered video.",
+        description:
+          "Creates text with the configured Cloudflare Workers AI provider. Video mode creates a production brief and storyboard, not a rendered video.",
         requestBody: {
           required: true,
           content: {
@@ -40,14 +56,31 @@ const document = {
                 required: ["prompt"],
                 properties: {
                   prompt: { type: "string", minLength: 1, maxLength: 8000 },
-                  mode: { type: "string", enum: ["general", "video", "script", "ideas", "research", "titles", "seo"], default: "general" }
+                  mode: {
+                    type: "string",
+                    enum: ["general", "video", "script", "ideas", "research", "titles", "seo"],
+                    default: "general"
+                  }
                 }
               }
             }
           }
         },
         responses: {
-          "200": { description: "Generated content", content: { "application/json": { schema: { type: "object", properties: { text: { type: "string" }, model: { type: "string" } } } } },
+          "200": {
+            description: "Generated content",
+            content: {
+              "application/json": {
+                schema: {
+                  type: "object",
+                  properties: {
+                    text: { type: "string" },
+                    model: { type: "string" }
+                  }
+                }
+              }
+            }
+          },
           "400": { description: "Invalid request" },
           "401": { description: "Missing or invalid bearer token" },
           "413": { description: "Request too large" },
@@ -60,7 +93,11 @@ const document = {
   },
   components: {
     securitySchemes: {
-      bearerAuth: { type: "http", scheme: "bearer", bearerFormat: "NEXORA_AGENT_TOKEN" }
+      bearerAuth: {
+        type: "http",
+        scheme: "bearer",
+        bearerFormat: "NEXORA_AGENT_TOKEN"
+      }
     }
   }
 };
