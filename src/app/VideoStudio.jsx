@@ -62,7 +62,7 @@ export default function VideoStudio() {
 
   async function createPlan() {
     if (!topic.trim() || busy) return;
-    setBusy(true); setError(""); setStatus(`AI разрабатывает сценарий и раскадровку на ${Math.ceil(durationSeconds / 45)}+ сцен…`);
+    setBusy(true); setError(""); setStatus(`AI разрабатывает сценарий и раскадровку на ${durationSeconds} секунд…`);
     setPlan(null); setVideoUrl("");
     try {
       const response = await fetch("/api/video-plan", {
