@@ -96,7 +96,7 @@ export default function VideoStudio() {
         const response = await fetch("/api/image", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ prompt: updated.scenes[i].visualPrompt + `, cinematic photorealism, ${format === "9:16" ? "vertical composition 9:16" : "horizontal composition 16:9"}, high detail, no text, no watermark` })
+          body: JSON.stringify({ prompt: updated.scenes[i].visualPrompt + `, cinematic photorealism, ${format === "9:16" ? "vertical composition 9:16" : "horizontal composition 16:9"}, high detail, no text, no watermark`, aspectRatio: format })
         });
         const data = await response.json();
         if (!response.ok) throw new Error(data.error || `Не удалось создать сцену ${i + 1}.`);
