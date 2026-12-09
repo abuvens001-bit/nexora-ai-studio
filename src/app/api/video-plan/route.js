@@ -4,6 +4,10 @@ import { extractProviderText, parseVideoPlan } from "../../../lib/video-plan.mjs
 export const runtime = "nodejs";
 export const maxDuration = 120;
 
+const WINDOW_MS = 60_000;
+const MAX_REQUESTS = 5;
+const requestHits = new Map();
+
 const SYSTEM = `Ты — сценарист, научный редактор и аудиопродюсер NEXORA. Верни ТОЛЬКО валидный JSON без Markdown:
 {
  "title":"заголовок до 100 символов",
@@ -36,6 +40,14 @@ export async function POST(req) {
       return fail("Некорректный источник запроса.", 403);
     }
   }
+
+  const ip = (req.headers.get("x-forwarded-for") || "unknown").split(",")[0].trim();
+  const now = Date.now();
+  const record = requestHits.get(ip) || { count: 0, start: now };
+  if (now - record.start > WINDOW_MS) { record.count = 0; record.start = now; }
+  record.count += 1;
+  requestHits.set(ip, record);
+  if (record.count > MAX_REQUESTS) return fail("Слишком много запросов на создание сценариев. Подожди минуту и попробуй снова.", 429);
 
   let body;
   try {
@@ -102,12 +114,12 @@ export async function POST(req) {
         responseLength: rawText.length,
         responseStart: rawText.slice(0, 240)
       });
-      return fail("AI ответил, но сценарий не прошёл проверку структуры. Повтори попытку: модель должна вернуть заголовок, хук, озвучку и ровно 3 сцены.", 502);
+      return fail(`AI ответил, но сценарий не прошёл проверку структуры. Требуется ${sceneCount} сцен(ы), заголовок, хук и полный текст диктора. Попробуй ещё раз.`, 502);
     }
     if (plan.scenes.length !== sceneCount) return fail(`AI вернул ${plan.scenes.length} сцен вместо ${sceneCount}. Повтори запрос или выбери меньшую длительность.`, 502);
     return NextResponse.json({ plan, model, videoType, durationSeconds }, { headers: { "Cache-Control": "no-store" } });
   } catch (error) {
-    if (error?.name === "AbortError") return fail("AI не успел подготовить план за 25 секунд.", 504);
+    if (error?.name === "AbortError") return fail("AI не успел подготовить сценарий за 90 секунд. Попробуй ещё раз или выбери меньшую длительность.", 504);
     console.error("Video plan network error", error?.message);
     return fail("Не удалось связаться с AI-провайдером.", 502);
   } finally {
