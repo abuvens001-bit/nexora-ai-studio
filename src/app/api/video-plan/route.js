@@ -2,39 +2,27 @@ import { NextResponse } from "next/server";
 import { extractProviderText, parseVideoPlan } from "../../../lib/video-plan.mjs";
 
 export const runtime = "nodejs";
-export const maxDuration = 30;
+export const maxDuration = 120;
 
-const SYSTEM = `Ты — сценарист, научный редактор и аудиопродюсер NEXORA Shorts. Верни ТОЛЬКО валидный JSON без Markdown и комментариев:
+const SYSTEM = `Ты — сценарист, научный редактор и аудиопродюсер NEXORA. Верни ТОЛЬКО валидный JSON без Markdown:
 {
- "title":"заголовок до 80 символов",
- "hook":"сильный хук до 12 слов",
- "voiceover":"цельный текст диктора на русском, примерно 25-35 секунд",
- "voiceDirection":"как читать текст: темп, интонация, паузы и произношение имён/терминов",
- "scenes":[
-  {"id":1,"duration":9,"narration":"точный фрагмент общей озвучки этой сцены","caption":"короткая экранная надпись","visualPrompt":"подробный англоязычный prompt для фотореалистичного изображения 9:16, один ясный момент, без текста и логотипов","motion":"slow push in","audioCue":"конкретный негромкий звуковой эффект или музыкальный акцент, синхронизированный с кадром"},
-  {"id":2,"duration":9,"narration":"...","caption":"...","visualPrompt":"...","motion":"slow pan","audioCue":"..."},
-  {"id":3,"duration":9,"narration":"...","caption":"...","visualPrompt":"...","motion":"slow pull back","audioCue":"..."}
- ],
- "factCheck":["конкретное утверждение, которое требует дополнительной проверки; если спорных утверждений нет — пустой массив"]
+ "title":"заголовок до 100 символов",
+ "hook":"сильное начало",
+ "voiceover":"полный связный текст диктора на русском для заданной длительности",
+ "voiceDirection":"темп, интонация, паузы и произношение терминов",
+ "scenes":[{"id":1,"duration":30,"narration":"фрагмент дикторского текста этой сцены","caption":"короткая экранная надпись","visualPrompt":"подробный англоязычный prompt для одного кинематографичного изображения, без текста и логотипов","motion":"slow push in","audioCue":"конкретный негромкий звуковой акцент"}],
+ "factCheck":[]
 }
-ОБЯЗАТЕЛЬНЫЕ ПРАВИЛА ФАКТОВ:
-- Сначала мысленно выдели главные проверяемые утверждения темы и проверь логическую и научную корректность ответа. Не подменяй объяснение красивой, но ложной историей.
-- Не соглашайся с ошибочной предпосылкой пользователя: мягко исправь её в сценарии.
-- Не выдумывай даты, числа, цитаты, имена исследователей, эксперименты, открытия, исследования и источники.
-- Не называй факт проверенным, если у тебя нет основания это утверждать. Не придумывай URL и названия публикаций.
-- Различай установленный факт, научную гипотезу и предположение. Для спорных/неуверенных деталей используй осторожную формулировку и добавляй конкретный пункт в factCheck.
-- Объясняй причины корректно: не смешивай корреляцию и причинность, не упрощай до ошибки, не используй ложные аналогии.
-- Если тема научная, используй точные термины, но сразу объясняй их простыми словами.
-ПРАВИЛА СЦЕНАРИЯ И АУДИО:
-- Ровно 3 сцены, каждая 6-12 секунд; суммарно 25-35 секунд.
-- voiceover — единый текст, narration трёх сцен вместе должен передавать тот же текст в том же порядке, без пропусков и повторов.
-- Пиши для широкой аудитории YouTube Shorts: понятно с первого прослушивания, живо, без канцелярита и длинных предложений.
-- Начинай с интриги или неожиданного факта, не трать первые секунды на приветствие.
-- У каждой сцены должен быть свой визуальный момент и конкретная звуковая подсказка (audioCue): атмосферный фон, короткий эффект или акцент. Не предлагай громкие/резкие звуки.
-- voiceDirection должен задавать естественную дикторскую подачу и паузы.
-- visualPrompt — на английском, без надписей, субтитров и логотипов; текст накладывается отдельно.
-- Не вставляй в озвучку фразы вроде «согласно источникам», если источник реально не указан.
-- Не заполняй factCheck общими фразами. Добавляй только то, что действительно нужно проверить перед публикацией.`;
+ПРАВИЛА:
+- Создай ровно столько сцен, сколько указано в запросе. Для каждой сцены — новый визуальный момент, narration, caption и visualPrompt.
+- Суммарная длительность сцен должна быть примерно равна запрошенной; сервер точно подгонит общую длительность.
+- narration всех сцен вместе должна соответствовать voiceover по смыслу и порядку.
+- Для Shorts: быстрое начало, понятные короткие фразы и динамичная история.
+- Для длинного видео: полноценная структура с введением, главами, переходами, объяснениями и заключением; не растягивай один факт повторениями.
+- Не выдумывай даты, числа, цитаты, имена исследователей, открытия и источники. Различай факт, гипотезу и предположение; сомнительные детали добавляй в factCheck.
+- visualPrompt — на английском, без текста, субтитров и логотипов. Звуковые подсказки должны быть негромкими.`; 
+
+function fail
 
 function fail(message, status) {
   return NextResponse.json({ error: message }, { status });
@@ -61,6 +49,10 @@ export async function POST(req) {
   }
 
   const topic = typeof body?.topic === "string" ? body.topic.trim() : "";
+  const videoType = body?.videoType === "long" ? "long" : "short";
+  const requestedDuration = Number(body?.durationSeconds);
+  const durationSeconds = videoType === "short" ? Math.max(20, Math.min(90, Number.isFinite(requestedDuration) ? requestedDuration : 45)) : Math.max(180, Math.min(1200, Number.isFinite(requestedDuration) ? requestedDuration : 300));
+  const sceneCount = Math.min(40, Math.max(3, Math.ceil(durationSeconds / 45)));
   if (!topic) return fail("Укажи тему видео.", 400);
   if (topic.length > 1200) return fail("Тема слишком длинная.", 400);
 
@@ -70,7 +62,7 @@ export async function POST(req) {
   if (!accountId || !token) return fail("Текстовый AI не настроен. Проверь серверные CLOUDFLARE_ACCOUNT_ID и CLOUDFLARE_API_TOKEN.", 503);
 
   const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), 25_000);
+  const timeout = setTimeout(() => controller.abort(), 90_000);
   try {
     const response = await fetch(`https://api.cloudflare.com/client/v4/accounts/${accountId}/ai/run/${model}`, {
       method: "POST",
@@ -78,9 +70,9 @@ export async function POST(req) {
       body: JSON.stringify({
         messages: [
           { role: "system", content: SYSTEM },
-          { role: "user", content: `Создай план NEXORA Shorts по теме: ${topic}. Вертикальное видео 9:16. Сделай сильное начало и визуальную историю с нарастанием интереса.` }
+          { role: "user", content: `Создай план NEXORA для темы: ${topic}. Тип: ${videoType === "short" ? "YouTube Shorts, вертикальный 9:16" : "длинное YouTube-видео, горизонтальный 16:9"}. Целевая длительность: ${durationSeconds} секунд. Создай ровно ${sceneCount} сцен, с разными визуальными моментами и логичной структурой.` }
         ],
-        max_tokens: 1800,
+        max_tokens: 8192,
         temperature: 0.35
       }),
       signal: controller.signal,
@@ -106,7 +98,7 @@ export async function POST(req) {
       });
       return fail("Cloudflare вернул пустой текст вместо сценария. Это ошибка ответа AI-провайдера, а не темы ролика. Попробуй ещё раз; если повторится — пришли время ошибки.", 502);
     }
-    const plan = parseVideoPlan(rawText);
+    const plan = parseVideoPlan(rawText, durationSeconds);
     if (!plan) {
       console.error("Video plan validation failed", {
         responseLength: rawText.length,
@@ -114,7 +106,8 @@ export async function POST(req) {
       });
       return fail("AI ответил, но сценарий не прошёл проверку структуры. Повтори попытку: модель должна вернуть заголовок, хук, озвучку и ровно 3 сцены.", 502);
     }
-    return NextResponse.json({ plan, model }, { headers: { "Cache-Control": "no-store" } });
+    if (plan.scenes.length !== sceneCount) return fail(`AI вернул ${plan.scenes.length} сцен вместо ${sceneCount}. Повтори запрос или выбери меньшую длительность.`, 502);
+    return NextResponse.json({ plan, model, videoType, durationSeconds }, { headers: { "Cache-Control": "no-store" } });
   } catch (error) {
     if (error?.name === "AbortError") return fail("AI не успел подготовить план за 25 секунд.", 504);
     console.error("Video plan network error", error?.message);
