@@ -15,6 +15,18 @@ test("vertical export uses Full HD portrait settings", () => {
   });
 });
 
+test("mobile portrait export uses a memory-friendly HD profile", () => {
+  assert.deepEqual(getExportProfile("9:16", true), {
+    width: 720, height: 1280, fps: 30, videoBitsPerSecond: 5_000_000,
+  });
+});
+
+test("mobile landscape export uses a memory-friendly HD profile", () => {
+  assert.deepEqual(getExportProfile("16:9", true), {
+    width: 1280, height: 720, fps: 30, videoBitsPerSecond: 6_000_000,
+  });
+});
+
 test("landscape export uses Full HD landscape settings", () => {
   assert.deepEqual(getExportProfile("16:9"), {
     width: 1920, height: 1080, fps: 30, videoBitsPerSecond: 12_000_000,
