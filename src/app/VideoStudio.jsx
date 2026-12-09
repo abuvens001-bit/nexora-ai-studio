@@ -62,7 +62,7 @@ export default function VideoStudio() {
 
   async function createPlan() {
     if (!topic.trim() || busy) return;
-    setBusy(true); setError(""); setStatus("AI разрабатывает сценарий и три визуальные сцены…");
+    setBusy(true); setError(""); setStatus(`AI разрабатывает сценарий и раскадровку на ${Math.ceil(durationSeconds / 45)}+ сцен…`);
     setPlan(null); setVideoUrl("");
     try {
       const response = await fetch("/api/video-plan", {
@@ -73,7 +73,7 @@ export default function VideoStudio() {
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || "Не удалось создать план.");
       setPlan(data.plan);
-      setStatus("План готов. Следующий шаг — создать три изображения сцен.");
+      setStatus(`План готов: ${data.plan.scenes.length} сцен, ${Math.floor(data.plan.durationSeconds / 60)} мин ${data.plan.durationSeconds % 60} сек. Теперь создай изображения.`);
       return data.plan;
     } catch (e) {
       const message = e instanceof Error ? e.message : "Неизвестная ошибка подготовки сценария.";
@@ -96,15 +96,15 @@ export default function VideoStudio() {
         const response = await fetch("/api/image", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ prompt: updated.scenes[i].visualPrompt + ", cinematic photorealism, vertical composition 9:16, high detail, no text, no watermark" })
+          body: JSON.stringify({ prompt: updated.scenes[i].visualPrompt + `, cinematic photorealism, ${format === "9:16" ? "vertical composition 9:16" : "horizontal composition 16:9"}, high detail, no text, no watermark` })
         });
         const data = await response.json();
         if (!response.ok) throw new Error(data.error || `Не удалось создать сцену ${i + 1}.`);
         updated.scenes[i] = { ...updated.scenes[i], image: data.image };
         setPlan({ ...updated, scenes: [...updated.scenes] });
-        if (i < updated.scenes.length - 1) await wait(1200);
+        if (i < updated.scenes.length - 1) await wait(20_500);
       }
-      setStatus("Все три изображения готовы. Добавь озвучку или экспортируй ролик без неё.");
+      setStatus(`Все ${updated.scenes.length} изображения готовы. Добавь озвучку или экспортируй ролик без неё.`);
       return updated;
     } catch (e) {
       setPlan({ ...updated, scenes: [...updated.scenes] });
@@ -358,7 +358,7 @@ export default function VideoStudio() {
           <button className="nx-secondary" onClick={() => navigator.clipboard?.writeText(plan.voiceover || "")}>Копировать озвучку</button>
           <div className="nx-scenes">
             {plan.scenes.map((scene, index) => <article className="nx-scene" key={scene.id}>
-              <div className="nx-scene-head"><b>СЦЕНА 0{index + 1}</b><span>{scene.duration} сек.</span></div>
+              <div className="nx-scene-head"><b>СЦЕНА {String(index + 1).padStart(2,"0")}</b><span>{scene.duration} сек.</span></div>
               {scene.image ? <img src={scene.image} alt={scene.caption} /> : <div className="nx-scene-empty">Изображение ещё не создано</div>}
               <h4>{scene.caption}</h4>
               <p>{scene.narration}</p>
@@ -368,9 +368,9 @@ export default function VideoStudio() {
           </div>
           <label className="fieldlabel" htmlFor="nx-audio">ОЗВУЧКА (НЕОБЯЗАТЕЛЬНО)</label>
           <input id="nx-audio" className="nx-audio-input" type="file" accept="audio/*" onChange={e => attachAudio(e.target.files?.[0] || null)} />
-          <p className="nx-help">Сценарий теперь включает готовую дикторскую подачу и звуковой план по каждой сцене. Чтобы голос реально попал в экспортируемый файл, загрузи аудиозапись диктора в MP3, WAV или M4A: текст сам по себе не превращается в аудиофайл. Без загрузки ролик экспортируется без голоса.</p>
+          <p className="nx-help">Для длинных видео может потребоваться много сцен. Генерация каждого изображения ограничена защитным лимитом, поэтому подготовка визуалов может занять несколько минут. Сценарий включает дикторский текст, но голос попадёт в экспорт только после загрузки аудиозаписи MP3, WAV или M4A.</p>
           <div className="nx-actions">
-            <button className="primary" disabled={imageBusy || pipelineBusy} onClick={createImages}>{imageBusy ? "Создаю сцены…" : scenesReady ? "Пересоздать 3 изображения" : "② Создать AI-изображения сцен"}</button>
+            <button className="primary" disabled={imageBusy || pipelineBusy} onClick={createImages}>{imageBusy ? "Создаю сцены…" : scenesReady ? `Пересоздать ${plan.scenes.length} изображений` : `② Создать ${plan.scenes.length} AI-изображений`}</button>
             <button className="primary" disabled={!scenesReady || rendering || pipelineBusy} onClick={renderVideo}>{rendering ? "Собираю видео…" : "③ Собрать видео"}</button>
           </div>
           {rendering && <button className="nx-stop" onClick={() => { stopRef.current = true; }}>Остановить экспорт</button>}
