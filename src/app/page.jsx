@@ -55,7 +55,7 @@ export default function Home() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ mode: requestMode, prompt: requestPrompt })
       });
-      const data = await response.json();
+      const data = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(data.error || "Ошибка генерации.");
       setResult(data.text);
     } catch (e) {
@@ -68,7 +68,7 @@ export default function Home() {
     setImageBusy(true); setImageError(""); setGeneratedImage("");
     try {
       const response = await fetch("/api/image", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ prompt: visualPrompt, aspectRatio: videoFormat }) });
-      const data = await response.json();
+      const data = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(data.error || "Не удалось создать изображение.");
       setGeneratedImage(data.image);
     } catch (e) { setImageError(e.message || "Ошибка генерации изображения."); }
@@ -98,7 +98,7 @@ export default function Home() {
     setYtBusy(true); setYtError("");
     try {
       const response = await fetch("/api/youtube-intelligence", { cache: "no-store" });
-      const data = await response.json();
+      const data = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(data.error || "Не удалось обновить ленту.");
       setYtItems(data.items || []); setYtUpdated(new Date().toLocaleString("ru-RU"));
     } catch (e) { setYtError(e.message || "Ошибка обновления."); }
