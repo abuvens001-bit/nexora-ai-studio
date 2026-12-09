@@ -2,7 +2,7 @@ export function normalizeVideoPlan(input, targetSeconds = 45) {
   if (!input || typeof input !== "object" || Array.isArray(input)) return null;
   const title = typeof input.title === "string" ? input.title.trim().slice(0, 100) : "";
   const hook = typeof input.hook === "string" ? input.hook.trim().slice(0, 180) : "";
-  const voiceover = typeof input.voiceover === "string" ? input.voiceover.trim().slice(0, 5000) : "";
+  const voiceover = typeof input.voiceover === "string" ? input.voiceover.trim().slice(0, 25000) : "";
   const voiceDirection = typeof input.voiceDirection === "string" ? input.voiceDirection.trim().slice(0, 500) : "Естественный энергичный темп, чёткая дикция, короткие паузы после ключевых фактов.";
   if (!title || !hook || !voiceover || !Array.isArray(input.scenes) || input.scenes.length < 3 || input.scenes.length > 40) return null;
 
@@ -29,7 +29,9 @@ export function normalizeVideoPlan(input, targetSeconds = 45) {
   const scale = requested / rawTotal;
   let remaining = requested;
   const timedScenes = scenes.map((scene, index) => {
-    const duration = index === scenes.length - 1 ? remaining : Math.max(1, Math.round(scene.duration * scale));
+    const scenesLeft = scenes.length - index - 1;
+    const desired = Math.round(scene.duration * scale);
+    const duration = index === scenes.length - 1 ? remaining : Math.max(1, Math.min(remaining - scenesLeft, desired));
     remaining -= duration;
     return { ...scene, duration };
   });
