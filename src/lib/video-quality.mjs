@@ -1,7 +1,13 @@
 export const TRANSITION_MS = 650;
 export const MAX_AUDIO_BYTES = 50 * 1024 * 1024;
 
-export function getExportProfile(format = "9:16") {
+export function getExportProfile(format = "9:16", mobile = false) {
+  if (mobile) {
+    if (format === "16:9") {
+      return { width: 1280, height: 720, fps: 30, videoBitsPerSecond: 6_000_000 };
+    }
+    return { width: 720, height: 1280, fps: 30, videoBitsPerSecond: 5_000_000 };
+  }
   if (format === "16:9") {
     return { width: 1920, height: 1080, fps: 30, videoBitsPerSecond: 12_000_000 };
   }
