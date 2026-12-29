@@ -8,7 +8,7 @@ const nav = [
 ];
 const modes = [
   ["script", "Сценарий"], ["ideas", "Идеи"], ["research", "Исследование"],
-  ["titles", "Заголовки"], ["general", "Помощник"]
+  ["titles", "Заголовки"], ["factcheck", "Проверка фактов"], ["general", "Помощник"]
 ];
 
 export default function Home() {
@@ -156,7 +156,7 @@ export default function Home() {
         </>}
 
         {(tab==="Script Studio" || tab==="Research Lab") && <section className="workspace">
-          <div className="eyebrow">AI GENERATION</div><h2>{tab==="Research Lab"?"Исследуй тему":"Создай материал"}</h2>
+          <div className="eyebrow">AI GENERATION</div><h2>{tab==="Research Lab"?"Исследуй тему":"Создай материал"}</h2>{tab==="Research Lab" && <div className="pipeline-note"><b>Исследовательский режим NEXORA</b><br/>Для проверки конкретных утверждений выбери «Проверка фактов» и вставь исходный текст вместе с материалами или выдержками из источников. Без предоставленных источников ИИ не сможет подтвердить факты и не будет имитировать фактчекинг.</div>}
           <label className="fieldlabel">РЕЖИМ РАБОТЫ</label><div className="modegrid">{modes.map(([key,label])=><button key={key} className={mode===key?"mode selected":"mode"} onClick={()=>setMode(key)}>{label}</button>)}</div>
           <label className="fieldlabel" htmlFor="prompt">ТВОЙ ЗАПРОС</label><textarea id="prompt" value={prompt} onChange={e=>setPrompt(e.target.value)} maxLength={8000} placeholder="Например: создай сценарий YouTube Shorts на 45 секунд о необычном открытии в космосе..."/>
           <div className="actions"><small>{prompt.length}/8000</small><button className="primary" disabled={busy||!prompt.trim()} onClick={() => generate()}>{busy?"Генерирую…":"Сгенерировать →"}</button></div>
