@@ -1,11 +1,8 @@
 import { NextResponse } from "next/server";
+import { isRateLimited } from "@/lib/rate-limit";
 
 export const runtime = "nodejs";
 export const maxDuration = 60;
-
-const WINDOW_MS = 60_000;
-const MAX_REQUESTS = 3;
-const hits = new Map();
 
 function fail(message, status) {
   return NextResponse.json({ error: message }, { status });
@@ -22,13 +19,14 @@ export async function POST(req) {
     }
   }
 
-  const ip = (req.headers.get("x-forwarded-for") || "unknown").split(",")[0].trim();
-  const now = Date.now();
-  const record = hits.get(ip) || { count: 0, start: now };
-  if (now - record.start > WINDOW_MS) { record.count = 0; record.start = now; }
-  record.count += 1;
-  hits.set(ip, record);
-  if (record.count > MAX_REQUESTS) return fail("Лимит генерации изображений: 3 запроса в минуту. Попробуй позже.", 429);
+  if (await isRateLimited(req, { namespace: "image", maxRequests: 3, windowMs: 60_000 })) {
+    return fail("Лимит генерации изображений: 3 запроса в минуту. Попробуй позже.", 429);
+  }
+
+  const contentType = req.headers.get("content-type") || "";
+  if (!contentType.toLowerCase().includes("application/json")) {
+    return fail("Ожидается JSON-запрос.", 415);
+  }
 
   let body;
   try {
