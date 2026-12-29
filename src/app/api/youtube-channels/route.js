@@ -47,7 +47,7 @@ export async function POST(req) {
   let body;
   try { body = await req.json(); } catch { return NextResponse.json({ error: "Некорректный запрос." }, { status: 400 }); }
   const ids = Array.isArray(body?.channelIds) ? [...new Set(body.channelIds)] : [];
-  if (!ids.length || ids.length > 8 || ids.some(id => typeof id !== "string" || !/^[A-Za-z0-9_-]{20,30}$/.test(id))) {
+  if (!ids.length || ids.length > 8 || ids.some(id => typeof id !== "string" || !/^UC[A-Za-z0-9_-]{22}$/.test(id))) {
     return NextResponse.json({ error: "Укажи от 1 до 8 корректных YouTube Channel ID." }, { status: 400 });
   }
   try {
