@@ -135,3 +135,13 @@
 .production-bottom-actions{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:14px}
 .production-bottom-actions span{font-size:11px;color:#8da6c0}
 @media(max-width:650px){.production-toolbar{align-items:flex-start;flex-direction:column}.production-toolbar>div{width:100%}.production-toolbar button{flex:1}.production-shot-grid{grid-template-columns:1fr}.production-shot-grid .production-prompt{grid-column:auto}.production-bottom-actions{align-items:flex-start;flex-direction:column}}
+
+
+/* Copy & Remake Content */
+.remixer-workspace{max-width:1050px}
+.remixer-notice{margin:16px 0 20px;padding:13px 15px;border:1px solid #35506d;background:#101e30;border-radius:10px;color:#b9cce0;font-size:12px;line-height:1.6}
+.remixer-notice b{display:block;color:#e5f1ff;margin-bottom:3px}
+.remixer-options{margin:12px 0}
+.remixer-angle{width:100%;background:#080f1b;border:1px solid #30445f;border-radius:9px;color:#eaf2ff;padding:13px}
+.remixer-result .script-actions{display:flex;gap:8px;flex-wrap:wrap}
+@media(max-width:650px){.remixer-workspace{padding:16px}.remixer-result .script-actions{width:100%}.remixer-result .script-actions button{flex:1}}

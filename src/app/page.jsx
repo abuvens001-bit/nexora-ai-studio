@@ -5,10 +5,11 @@ import ContentCalendar from "./components/content-calendar";
 import HookLab from "./components/hook-lab";
 import ScriptStudio from "./components/script-studio";
 import ProductionBoard from "./components/production-board";
+import ContentRemixer from "./components/content-remixer";
 
 const nav = [
   ["Overview", "Обзор"], ["Video Studio", "Video Studio"], ["Script Studio", "Сценарии"], ["SEO Studio", "SEO Studio"], ["Research Lab", "Исследования"], ["YouTube Intelligence", "YouTube Intelligence"], ["Analytics", "Аналитика"],
-  ["Projects", "Проекты"], ["Content Calendar", "Календарь"], ["Hook Lab", "Хуки"], ["Production Board", "Производство"], ["Security", "Безопасность"]
+  ["Projects", "Проекты"], ["Content Calendar", "Календарь"], ["Hook Lab", "Хуки"], ["Production Board", "Производство"], ["Copy & Remake", "Copy & Remake Content"], ["Security", "Безопасность"]
 ];
 const modes = [
   ["script", "Сценарий"], ["ideas", "Идеи"], ["research", "Исследование"],
@@ -270,6 +271,8 @@ export default function Home() {
         {tab==="Script Studio" && <ScriptStudio />}
 
         {tab==="Production Board" && <ProductionBoard />}
+
+        {tab==="Copy & Remake" && <ContentRemixer />}
 
         {tab==="Content Calendar" && <ContentCalendar />}
 
