@@ -1,10 +1,11 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import ContentCalendar from "./components/content-calendar";
 
 const nav = [
   ["Overview", "Обзор"], ["Video Studio", "Video Studio"], ["Script Studio", "Сценарии"], ["SEO Studio", "SEO Studio"], ["Research Lab", "Исследования"], ["YouTube Intelligence", "YouTube Intelligence"], ["Analytics", "Аналитика"],
-  ["Projects", "Проекты"], ["Security", "Безопасность"]
+  ["Projects", "Проекты"], ["Content Calendar", "Календарь"], ["Security", "Безопасность"]
 ];
 const modes = [
   ["script", "Сценарий"], ["ideas", "Идеи"], ["research", "Исследование"],
@@ -262,6 +263,8 @@ export default function Home() {
           <h3 className="intel-heading">Последние сохранённые материалы</h3>
           {projects.length===0?<div className="empty">Сначала сохрани сценарий или SEO-пакет — здесь появится сводка по проектам.</div>:projects.slice(0,8).map(item=><article className="intel-item" key={item.id}><small>{item.date} · {item.mode}</small><h3>{item.title}</h3><p>{(item.text||"").slice(0,180)}</p></article>)}
         </section>}
+
+        {tab==="Content Calendar" && <ContentCalendar />}
 
         {tab==="Projects" && <section className="workspace"><div className="eyebrow">LOCAL LIBRARY</div><h2>Твои проекты</h2><p className="muted">Сейчас материалы сохраняются только в этом браузере и на этом устройстве.</p>{!ready?<p>Загрузка…</p>:projects.length===0?<div className="empty">Пока нет сохранённых проектов. Создай материал в студии и нажми «Сохранить».</div>:projects.map(p=><article className="project" key={p.id}><div><small>{p.date} · {p.mode}</small><h3>{p.title}</h3><p>{p.text.slice(0,180)}{p.text.length>180?"…":""}</p></div><button onClick={()=>{setPrompt(p.prompt);setResult(p.text);setMode(p.mode);setTab(p.mode==="video"?"Video Studio":"Script Studio");}}>Открыть</button><button className="danger" onClick={()=>remove(p.id)}>Удалить</button></article>)}</section>}
 
