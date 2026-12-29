@@ -26,5 +26,7 @@ jobs:
           cache-dependency-path: src/package.json
       - name: Install dependencies
         run: npm install
+      - name: Audit production dependencies
+        run: npm audit --audit-level=high
       - name: Build Next.js application
         run: npm run build
