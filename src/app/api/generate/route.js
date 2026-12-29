@@ -1,11 +1,9 @@
 import { NextResponse } from "next/server";
+import { isRateLimited } from "../../../lib/rate-limit";
 
 export const runtime = "nodejs";
 export const maxDuration = 30;
 
-const WINDOW_MS = 60_000;
-const MAX_REQUESTS = 8;
-const hits = new Map();
 
 const truthPolicy = `СТРОГИЕ ПРАВИЛА ДОСТОВЕРНОСТИ NEXORA — ОБЯЗАТЕЛЬНЫ ДЛЯ КАЖДОГО ОТВЕТА:
 1. Не выдумывай факты, даты, имена, цифры, цитаты, научные открытия, миссии, результаты исследований, источники или ссылки. Если не знаешь — прямо скажи «не могу надёжно подтвердить».
@@ -47,17 +45,13 @@ export async function POST(req) {
     }
   }
 
-  const ip = (req.headers.get("x-forwarded-for") || "unknown").split(",")[0].trim();
-  const now = Date.now();
-  const record = hits.get(ip) || { count: 0, start: now };
-  if (now - record.start > WINDOW_MS) {
-    record.count = 0;
-    record.start = now;
-  }
-  record.count += 1;
-  hits.set(ip, record);
-  if (record.count > MAX_REQUESTS) {
+  if (await isRateLimited(req, { namespace: "generate", maxRequests: 8, windowMs: 60_000 })) {
     return error("Слишком много запросов. Подожди минуту и попробуй снова.", 429);
+  }
+
+  const contentType = req.headers.get("content-type") || "";
+  if (!contentType.toLowerCase().includes("application/json")) {
+    return error("Ожидается JSON-запрос.", 415);
   }
 
   let body;

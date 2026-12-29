@@ -61,3 +61,10 @@ After changing environment variables, redeploy the project.
 ## Deployment
 
 The intended hosting platform is Vercel. Connect this repository to the existing Vercel project only after the complete application source has been committed and a successful preview build has been verified.
+
+
+## Platform readiness
+
+See [docs/PLATFORM_READINESS.md](docs/PLATFORM_READINESS.md) for the implementation status and acceptance gates for video generation, image generation, persistent backend, durable jobs, MP4 storage, GPU compute, mobile QA, and security. Do not treat a successful build as proof that external services are configured or working.
+
+For production-grade distributed API rate limiting, configure `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN` as server-side environment variables. Without them, the rate limiter falls back to per-instance memory and is suitable only for development.

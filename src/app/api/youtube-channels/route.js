@@ -21,13 +21,29 @@ function tag(entry, name) {
 
 async function readChannel(channelId) {
   const url = "https://www.youtube.com/feeds/videos.xml?channel_id=" + encodeURIComponent(channelId);
-  const response = await fetch(url, {
-    headers: { "User-Agent": "NEXORA-AI-Studio/1.0" },
-    cache: "no-store",
-    signal: AbortSignal.timeout(8000)
-  });
-  if (!response.ok) throw new Error("Один из каналов временно недоступен.");
+  let response;
+  try {
+    response = await fetch(url, {
+      headers: {
+        "User-Agent": "Mozilla/5.0 (compatible; NEXORA-AI-Studio/1.0)",
+        "Accept": "application/atom+xml, application/xml, text/xml"
+      },
+      cache: "no-store",
+      signal: AbortSignal.timeout(12000)
+    });
+  } catch (error) {
+    if (error?.name === "TimeoutError" || error?.name === "AbortError") {
+      throw new Error("YouTube не ответил за 12 секунд. Попробуй обновить канал позже.");
+    }
+    throw new Error("Не удалось связаться с YouTube RSS. Проверь доступность YouTube и попробуй позже.");
+  }
+  if (!response.ok) {
+    throw new Error("YouTube RSS вернул HTTP " + response.status + ". Возможен временный лимит или недоступность ленты.");
+  }
   const xml = await response.text();
+  if (!/<feed[\s>]/i.test(xml)) {
+    throw new Error("YouTube вернул ответ в неизвестном формате вместо RSS-ленты.");
+  }
   const title = tag(xml, "title");
   const entries = [...xml.matchAll(/<entry>([\s\S]*?)<\/entry>/gi)].slice(0, 5);
   return entries.map(([_, entry]) => {
