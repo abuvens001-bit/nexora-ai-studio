@@ -95,3 +95,16 @@
 .hook-actions button{border:1px solid #38516e;background:#172a41;color:#d8eaff;border-radius:7px;padding:8px 10px;font-size:11px}
 .hook-saved{color:#8edbb5;font-size:12px;margin-top:10px}
 @media(max-width:650px){.hook-actions{width:100%}.hook-actions button{flex:1}.hook-workspace .video-options{gap:10px}}
+
+
+/* Script Studio 2.0 */
+.script-workspace{max-width:1050px}
+.script-options{margin:14px 0 8px}
+.script-workspace .script-wide-select{width:100%;background:#080f1b;border:1px solid #30445f;border-radius:9px;color:#eaf2ff;padding:13px}
+.script-actions{display:flex;gap:8px;flex-wrap:wrap}
+.script-actions button,.script-history .calendar-item-actions button{border:1px solid #38516e;background:#172a41;color:#d8eaff;border-radius:7px;padding:8px 10px;font-size:11px}
+.script-saved{color:#8edbb5;font-size:12px;margin-top:10px}
+.script-history{margin-top:32px;padding-top:24px;border-top:1px solid var(--line)}
+.script-history .calendar-list-head{margin-top:0}
+.script-history .calendar-item-actions{min-width:0}
+@media(max-width:650px){.script-workspace{padding:16px}.script-actions{width:100%}.script-actions button{flex:1}.script-history .calendar-item-actions{width:100%}.script-history .calendar-item-actions button{flex:1}}
