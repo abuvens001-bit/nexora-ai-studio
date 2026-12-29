@@ -84,3 +84,14 @@
 .calendar-item-actions select{padding:9px;font-size:11px}
 .calendar-item-actions button{border:1px solid #78505a;background:#442832;color:#ffd8dc;border-radius:7px;padding:9px 10px;font-size:11px}
 @media(max-width:650px){.calendar-stats{grid-template-columns:1fr}.calendar-item{align-items:stretch;flex-direction:column}.calendar-item-actions{min-width:0;flex-wrap:wrap}.calendar-item-actions select{flex:1}.calendar-form{padding:15px}}
+
+
+/* Hook Lab */
+.hook-workspace{max-width:980px}
+.hook-workspace>select{width:100%;background:#080f1b;border:1px solid #30445f;border-radius:9px;color:#eaf2ff;padding:12px;margin-bottom:18px}
+.hook-workspace .video-options{margin:12px 0}
+.hook-workspace .video-options select{width:100%;background:#080f1b;border:1px solid #30445f;border-radius:9px;color:#eaf2ff;padding:12px}
+.hook-actions{display:flex;gap:8px;flex-wrap:wrap}
+.hook-actions button{border:1px solid #38516e;background:#172a41;color:#d8eaff;border-radius:7px;padding:8px 10px;font-size:11px}
+.hook-saved{color:#8edbb5;font-size:12px;margin-top:10px}
+@media(max-width:650px){.hook-actions{width:100%}.hook-actions button{flex:1}.hook-workspace .video-options{gap:10px}}
