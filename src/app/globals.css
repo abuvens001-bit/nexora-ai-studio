@@ -59,3 +59,28 @@
 .tracked-channels{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
 .tracked-channel{display:inline-flex;align-items:center;gap:9px;border:1px solid var(--line);background:#111e30;border-radius:8px;padding:7px 10px;color:#b9d8ff;font-size:11px;overflow-wrap:anywhere}
 .tracked-channel button{border:0;background:transparent;color:#f0a5ad;font-size:18px;line-height:1;cursor:pointer}
+
+
+/* Content Calendar */
+.calendar-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:22px 0}
+.calendar-stats article{padding:16px;border:1px solid var(--line);background:#111e30;border-radius:11px}
+.calendar-stats b{display:block;font:600 28px 'Space Grotesk';color:#b9d8ff}
+.calendar-stats span{display:block;margin-top:5px;color:var(--muted);font-size:12px}
+.calendar-form{padding:20px;border:1px solid var(--line);background:#101b2b;border-radius:12px}
+.calendar-form h3,.calendar-list-head h3{font:600 19px 'Space Grotesk';margin:0 0 12px}
+.calendar-form input,.calendar-item-actions select{width:100%;min-width:0;background:#080f1b;border:1px solid #30445f;border-radius:9px;color:#eaf2ff;padding:12px;font:inherit}
+.calendar-form input:focus,.calendar-item-actions select:focus{outline:none;border-color:#78b8ff}
+.calendar-form .video-options{margin:10px 0}
+.calendar-note{min-height:90px;margin-bottom:15px}
+.calendar-list-head{display:flex;justify-content:space-between;align-items:center;margin:28px 0 14px}
+.calendar-list-head span{font-size:11px;color:var(--muted)}
+.calendar-list{display:grid;gap:10px}
+.calendar-item{display:flex;justify-content:space-between;align-items:center;gap:16px;padding:17px;border:1px solid var(--line);background:#111e30;border-radius:11px}
+.calendar-item-main{min-width:0;flex:1}
+.calendar-item-meta{display:flex;gap:12px;flex-wrap:wrap;color:#89acd5;font-size:10px}
+.calendar-item h4{margin:9px 0 5px;font:600 16px 'Space Grotesk';overflow-wrap:anywhere}
+.calendar-item p{margin:0;color:var(--muted);font-size:12px;line-height:1.5;overflow-wrap:anywhere}
+.calendar-item-actions{display:flex;align-items:center;gap:8px;min-width:205px}
+.calendar-item-actions select{padding:9px;font-size:11px}
+.calendar-item-actions button{border:1px solid #78505a;background:#442832;color:#ffd8dc;border-radius:7px;padding:9px 10px;font-size:11px}
+@media(max-width:650px){.calendar-stats{grid-template-columns:1fr}.calendar-item{align-items:stretch;flex-direction:column}.calendar-item-actions{min-width:0;flex-wrap:wrap}.calendar-item-actions select{flex:1}.calendar-form{padding:15px}}
