@@ -22,7 +22,7 @@
 .intel-cards b{font:600 14px 'Space Grotesk'}
 .intel-cards p{font-size:12px;line-height:1.5;margin:7px 0;color:var(--muted)}
 .intel-cards small{font-size:9px;letter-spacing:.8px;color:#82a8d2}
-.intel-feed-head{display:flex;justify-content:space-between;align-items:end;gap:14px}
+.intel-feed-head{display:flex;justify-content:space-between;align-items:flex-end;gap:14px}
 .intel-feed-head h3{font:600 22px 'Space Grotesk';margin:7px 0 0}
 .intel-source{font-size:11px;color:#9bc8df}
 .intel-controls{display:flex;align-items:center;gap:12px;margin:17px 0}
