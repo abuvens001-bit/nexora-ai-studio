@@ -145,3 +145,18 @@
 .remixer-angle{width:100%;background:#080f1b;border:1px solid #30445f;border-radius:9px;color:#eaf2ff;padding:13px}
 .remixer-result .script-actions{display:flex;gap:8px;flex-wrap:wrap}
 @media(max-width:650px){.remixer-workspace{padding:16px}.remixer-result .script-actions{width:100%}.remixer-result .script-actions button{flex:1}}
+
+
+/* Mobile QA hardening: prevent horizontal overflow and improve touch targets. */
+html,body{max-width:100%;overflow-x:hidden}
+.shell,.main,.workspace,.workspace>*{min-width:0}
+img,video,canvas,svg{max-width:100%}
+button,a,[role="button"],input[type="checkbox"],input[type="radio"]{touch-action:manipulation}
+@media(max-width:650px){
+  .main{width:100%;padding-left:14px;padding-right:14px}
+  .workspace{width:100%;max-width:100%;overflow-wrap:anywhere}
+  .workspace input,.workspace select,.workspace textarea{font-size:16px}
+  .workspace button,.nav{min-height:42px}
+  .workspace pre{white-space:pre-wrap;overflow-wrap:anywhere}
+  .result pre{max-width:100%;overflow-wrap:anywhere}
+}
