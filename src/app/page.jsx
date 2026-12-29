@@ -4,10 +4,11 @@ import { useEffect, useState } from "react";
 import ContentCalendar from "./components/content-calendar";
 import HookLab from "./components/hook-lab";
 import ScriptStudio from "./components/script-studio";
+import ProductionBoard from "./components/production-board";
 
 const nav = [
   ["Overview", "Обзор"], ["Video Studio", "Video Studio"], ["Script Studio", "Сценарии"], ["SEO Studio", "SEO Studio"], ["Research Lab", "Исследования"], ["YouTube Intelligence", "YouTube Intelligence"], ["Analytics", "Аналитика"],
-  ["Projects", "Проекты"], ["Content Calendar", "Календарь"], ["Hook Lab", "Хуки"], ["Security", "Безопасность"]
+  ["Projects", "Проекты"], ["Content Calendar", "Календарь"], ["Hook Lab", "Хуки"], ["Production Board", "Производство"], ["Security", "Безопасность"]
 ];
 const modes = [
   ["script", "Сценарий"], ["ideas", "Идеи"], ["research", "Исследование"],
@@ -267,6 +268,8 @@ export default function Home() {
         </section>}
 
         {tab==="Script Studio" && <ScriptStudio />}
+
+        {tab==="Production Board" && <ProductionBoard />}
 
         {tab==="Content Calendar" && <ContentCalendar />}
 
