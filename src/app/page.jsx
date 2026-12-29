@@ -83,13 +83,15 @@ export default function Home() {
     finally { setImageBusy(false); }
   }
 
-  function save() {
+  function save(overrides = {}) {
     if (!result) return;
+    const savedPrompt = overrides.prompt ?? prompt;
+    const savedMode = overrides.mode ?? mode;
     const item = {
       id: Date.now(),
-      title: prompt.trim().slice(0, 58) || "Новый проект",
-      prompt, text: result,
-      mode, date: new Date().toLocaleString("ru-RU")
+      title: overrides.title || savedPrompt.trim().slice(0, 58) || "Новый проект",
+      prompt: savedPrompt, text: result,
+      mode: savedMode, date: new Date().toLocaleString("ru-RU")
     };
     persist([item, ...projects].slice(0, 100));
     setTab("Projects");
@@ -124,12 +126,13 @@ export default function Home() {
 
   function addTrackedChannel() {
     const id = channelIdInput.trim();
-    if (!/^[A-Za-z0-9_-]{20,30}$/.test(id)) {
-      setChannelError("Вставь корректный YouTube Channel ID (обычно начинается с UC).");
+    if (!/^UC[A-Za-z0-9_-]{22}$/.test(id)) {
+      setChannelError("Вставь корректный YouTube Channel ID: он начинается с UC и содержит 24 символа.");
       return;
     }
     if (trackedChannels.includes(id)) { setChannelError("Этот канал уже добавлен."); return; }
-    const next = [...trackedChannels, id].slice(0, 8);
+    if (trackedChannels.length >= 8) { setChannelError("Можно отслеживать не более 8 каналов."); return; }
+    const next = [...trackedChannels, id];
     setTrackedChannels(next); setChannelIdInput(""); setChannelError("");
     refreshChannels(next);
   }
@@ -196,8 +199,8 @@ export default function Home() {
           {ytError && <div className="errorbox">{ytError}<button className="intel-retry" onClick={refreshYouTube}>Повторить</button></div>}
           <div className="intel-cards">
             <article><span className="intel-icon">◉</span><div><b>Новости YouTube</b><p>Официальные анонсы, инструменты и изменения платформы.</p><small>ИСТОЧНИК: YOUTUBE BLOG</small></div></article>
-            <article><span className="intel-icon">◎</span><div><b>Мониторинг каналов</b><p>Следующий этап — подписки на RSS-ленты выбранных авторов.</p><small>ПОКА НЕ ПОДКЛЮЧЁН</small></div></article>
-            <article><span className="intel-icon">↗</span><div><b>Поиск трендов</b><p>Для статистики и поиска популярных видео потребуется YouTube Data API.</p><small>ТРЕБУЕТ API</small></div></article>
+            <article><span className="intel-icon">◎</span><div><b>Мониторинг каналов</b><p>Последние публичные видео из RSS-лент до 8 выбранных каналов.</p><small>PUBLIC YOUTUBE RSS</small></div></article>
+            <article><span className="intel-icon">↗</span><div><b>Радар идей</b><p>AI-гипотезы для новых Shorts; это не статистика текущих трендов.</p><small>AI EDITORIAL IDEAS</small></div></article>
           </div>
           <div className="intel-feed-head"><div><div className="eyebrow">ОФИЦИАЛЬНЫЕ ИСТОЧНИКИ</div><h3>Последние обновления</h3></div><span className="intel-source">YouTube Official Blog ↗</span></div>
           <div className="intel-controls"><input aria-label="Поиск по публикациям" value={ytSearch} onChange={e=>setYtSearch(e.target.value)} placeholder="Поиск по заголовкам и описаниям…"/><span>{visibleYtItems.length} из {ytItems.length}</span></div>
@@ -208,7 +211,7 @@ export default function Home() {
             <input aria-label="YouTube Channel ID" value={channelIdInput} onChange={e=>setChannelIdInput(e.target.value)} placeholder="UC… — YouTube Channel ID"/>
             <button className="primary" onClick={addTrackedChannel} disabled={!channelIdInput.trim()}>Добавить канал</button>
           </div>
-          {trackedChannels.length>0 && <div className="tracked-channels">{trackedChannels.map(id=><span className="tracked-channel" key={id}>{id}<button aria-label={"Удалить "+id} onClick={()=>setTrackedChannels(items=>items.filter(x=>x!==id))}>×</button></span>)}</div>}
+          {trackedChannels.length>0 && <div className="tracked-channels">{trackedChannels.map(id=><span className="tracked-channel" key={id}>{id}<button aria-label={"Удалить "+id} onClick={()=>{const next=trackedChannels.filter(x=>x!==id);setTrackedChannels(next);if(next.length)refreshChannels(next);else setChannelVideos([]);}}>×</button></span>)}</div>}
           <div className="intel-toolbar"><span className="muted">{channelVideos.length} видео из отслеживаемых каналов</span><button onClick={()=>refreshChannels()} disabled={channelBusy||trackedChannels.length===0}>{channelBusy?"Загружаю…":"↻ Обновить каналы"}</button></div>
           {channelError && <div className="errorbox">{channelError}</div>}
           {channelBusy && channelVideos.length===0 ? <div className="intel-loading">Загружаю видео каналов…</div> : channelVideos.length===0 ? <div className="empty">Добавь Channel ID, чтобы увидеть последние видео.</div> : <div className="intel-feed">{channelVideos.map((item,i)=><article className="intel-item" key={item.videoId||i}><div className="intel-item-meta"><span>{item.channelTitle}</span><small>{item.published||""}</small></div><h3><a href={item.link} target="_blank" rel="noreferrer">{item.title}</a></h3><a className="intel-read" href={item.link} target="_blank" rel="noreferrer">Открыть видео ↗</a></article>)}</div>}
@@ -216,7 +219,7 @@ export default function Home() {
           <p className="muted">AI предлагает темы для дальнейшей проверки. Это не live-тренды и не статистика YouTube.</p>
           <button className="primary" onClick={generateTopicRadar} disabled={radarBusy}>{radarBusy?"Подбираю идеи…":"Сформировать радар идей →"}</button>
           {error && <div className="errorbox">{error}</div>}
-          {result && <div className="result"><div className="resulthead"><b>EDITORIAL RADAR</b><button onClick={()=>navigator.clipboard?.writeText(result)}>Копировать</button></div><pre>{result}</pre><button onClick={save}>Сохранить в проекты</button></div>}
+          {result && <div className="result"><div className="resulthead"><b>EDITORIAL RADAR</b><button onClick={()=>navigator.clipboard?.writeText(result)}>Копировать</button></div><pre>{result}</pre><button onClick={()=>save({title:"Радар идей NEXORA",prompt:"AI-радар идей для YouTube Shorts канала NEXORA",mode:"ideas"})}>Сохранить в проекты</button></div>}
           <div className="intel-disclaimer"><b>Что важно знать</b><p>Эта вкладка отслеживает официальные публикации, а не внутренний алгоритм рекомендаций YouTube. Данные о просмотрах, CTR и удержании чужих каналов публично недоступны. Обновление ленты выполняется при открытии вкладки и по кнопке.</p></div>
         </section>}
         {tab==="Overview" && <>
