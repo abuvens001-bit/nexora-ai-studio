@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { isRateLimited } from "@/lib/rate-limit";
+import { isRateLimited } from "../../../lib/rate-limit";
 
 export const runtime = "nodejs";
 export const maxDuration = 60;
