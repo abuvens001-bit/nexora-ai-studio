@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import ContentCalendar from "./components/content-calendar";
 import HookLab from "./components/hook-lab";
+import ScriptStudio from "./components/script-studio";
 
 const nav = [
   ["Overview", "Обзор"], ["Video Studio", "Video Studio"], ["Script Studio", "Сценарии"], ["SEO Studio", "SEO Studio"], ["Research Lab", "Исследования"], ["YouTube Intelligence", "YouTube Intelligence"], ["Analytics", "Аналитика"],
@@ -229,7 +230,7 @@ export default function Home() {
           <div className="cards"><article><small>00 / PRODUCE</small><h3>Video Studio</h3><p>Сценарии и подробные задания для создания Shorts.</p><button onClick={()=>setTab("Video Studio")}>Открыть →</button></article><article><small>01 / CREATE</small><h3>Script Studio</h3><p>Сценарии, идеи, заголовки и тексты.</p><button onClick={()=>setTab("Script Studio")}>Открыть →</button></article><article><small>02 / DISCOVER</small><h3>Research Lab</h3><p>Разбор тем, фактов и исследовательских заметок.</p><button onClick={()=>setTab("Research Lab")}>Открыть →</button></article><article><small>03 / ORGANIZE</small><h3>Projects</h3><p>Сохранённые материалы на этом устройстве.</p><button onClick={()=>setTab("Projects")}>Открыть →</button></article></div>
         </>}
 
-        {(tab==="Script Studio" || tab==="Research Lab") && <section className="workspace">
+        {tab==="Research Lab" && <section className="workspace">
           <div className="eyebrow">AI GENERATION</div><h2>{tab==="Research Lab"?"Исследуй тему":"Создай материал"}</h2>{tab==="Research Lab" && <div className="pipeline-note"><b>Исследовательский режим NEXORA</b><br/>Для проверки конкретных утверждений выбери «Проверка фактов» и вставь исходный текст вместе с материалами или выдержками из источников. Без предоставленных источников ИИ не сможет подтвердить факты и не будет имитировать фактчекинг.</div>}
           <label className="fieldlabel">РЕЖИМ РАБОТЫ</label><div className="modegrid">{modes.map(([key,label])=><button key={key} className={mode===key?"mode selected":"mode"} onClick={()=>setMode(key)}>{label}</button>)}</div>
           <label className="fieldlabel" htmlFor="prompt">ТВОЙ ЗАПРОС</label><textarea id="prompt" value={prompt} onChange={e=>setPrompt(e.target.value)} maxLength={8000} placeholder="Например: создай сценарий YouTube Shorts на 45 секунд о необычном открытии в космосе..."/>
@@ -264,6 +265,8 @@ export default function Home() {
           <h3 className="intel-heading">Последние сохранённые материалы</h3>
           {projects.length===0?<div className="empty">Сначала сохрани сценарий или SEO-пакет — здесь появится сводка по проектам.</div>:projects.slice(0,8).map(item=><article className="intel-item" key={item.id}><small>{item.date} · {item.mode}</small><h3>{item.title}</h3><p>{(item.text||"").slice(0,180)}</p></article>)}
         </section>}
+
+        {tab==="Script Studio" && <ScriptStudio />}
 
         {tab==="Content Calendar" && <ContentCalendar />}
 
