@@ -2,10 +2,11 @@
 
 import { useEffect, useState } from "react";
 import ContentCalendar from "./components/content-calendar";
+import HookLab from "./components/hook-lab";
 
 const nav = [
   ["Overview", "Обзор"], ["Video Studio", "Video Studio"], ["Script Studio", "Сценарии"], ["SEO Studio", "SEO Studio"], ["Research Lab", "Исследования"], ["YouTube Intelligence", "YouTube Intelligence"], ["Analytics", "Аналитика"],
-  ["Projects", "Проекты"], ["Content Calendar", "Календарь"], ["Security", "Безопасность"]
+  ["Projects", "Проекты"], ["Content Calendar", "Календарь"], ["Hook Lab", "Хуки"], ["Security", "Безопасность"]
 ];
 const modes = [
   ["script", "Сценарий"], ["ideas", "Идеи"], ["research", "Исследование"],
@@ -265,6 +266,8 @@ export default function Home() {
         </section>}
 
         {tab==="Content Calendar" && <ContentCalendar />}
+
+        {tab==="Hook Lab" && <HookLab />}
 
         {tab==="Projects" && <section className="workspace"><div className="eyebrow">LOCAL LIBRARY</div><h2>Твои проекты</h2><p className="muted">Сейчас материалы сохраняются только в этом браузере и на этом устройстве.</p>{!ready?<p>Загрузка…</p>:projects.length===0?<div className="empty">Пока нет сохранённых проектов. Создай материал в студии и нажми «Сохранить».</div>:projects.map(p=><article className="project" key={p.id}><div><small>{p.date} · {p.mode}</small><h3>{p.title}</h3><p>{p.text.slice(0,180)}{p.text.length>180?"…":""}</p></div><button onClick={()=>{setPrompt(p.prompt);setResult(p.text);setMode(p.mode);setTab(p.mode==="video"?"Video Studio":"Script Studio");}}>Открыть</button><button className="danger" onClick={()=>remove(p.id)}>Удалить</button></article>)}</section>}
 
