@@ -34,6 +34,12 @@ export default function Home() {
   const [ytChannel, setYtChannel] = useState("");
   const [ytSearch, setYtSearch] = useState("");
   const [ytCategory, setYtCategory] = useState("Все");
+  const [channelIdInput, setChannelIdInput] = useState("");
+  const [trackedChannels, setTrackedChannels] = useState([]);
+  const [channelVideos, setChannelVideos] = useState([]);
+  const [channelBusy, setChannelBusy] = useState(false);
+  const [channelError, setChannelError] = useState("");
+  const [radarBusy, setRadarBusy] = useState(false);
   const [seoTopic, setSeoTopic] = useState("");
   const [seoAudience, setSeoAudience] = useState("Русскоязычная аудитория");
   const [seoFormat, setSeoFormat] = useState("YouTube Shorts");
@@ -93,6 +99,54 @@ export default function Home() {
 
   const visibleYtItems = ytItems.filter(item => `${item.title} ${item.summary}`.toLowerCase().includes(ytSearch.toLowerCase()));
 
+  useEffect(() => {
+    try { setTrackedChannels(JSON.parse(localStorage.getItem("nx-yt-channels") || "[]")); } catch {}
+  }, []);
+
+  useEffect(() => {
+    try { localStorage.setItem("nx-yt-channels", JSON.stringify(trackedChannels)); } catch {}
+  }, [trackedChannels]);
+
+  async function refreshChannels(ids = trackedChannels) {
+    if (!ids.length || channelBusy) return;
+    setChannelBusy(true); setChannelError("");
+    try {
+      const response = await fetch("/api/youtube-channels", {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ channelIds: ids })
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || "Не удалось загрузить каналы.");
+      setChannelVideos(data.items || []);
+    } catch (e) { setChannelError(e.message || "Ошибка загрузки каналов."); }
+    finally { setChannelBusy(false); }
+  }
+
+  function addTrackedChannel() {
+    const id = channelIdInput.trim();
+    if (!/^[A-Za-z0-9_-]{20,30}$/.test(id)) {
+      setChannelError("Вставь корректный YouTube Channel ID (обычно начинается с UC).");
+      return;
+    }
+    if (trackedChannels.includes(id)) { setChannelError("Этот канал уже добавлен."); return; }
+    const next = [...trackedChannels, id].slice(0, 8);
+    setTrackedChannels(next); setChannelIdInput(""); setChannelError("");
+    refreshChannels(next);
+  }
+
+  async function generateTopicRadar() {
+    if (radarBusy) return;
+    setRadarBusy(true); setError(""); setResult("");
+    const request = "Подготовь радар из 10 перспективных идей YouTube Shorts для научно-популярного канала NEXORA (космос, наука, технологии, история и загадки). Для каждой: тема, честный хук, почему зрителю может быть интересно, план из 3 пунктов и какие факты/первоисточники проверить. Не утверждай, что это реальные текущие тренды или что у тебя есть статистика просмотров. Отметь идеи как редакционные гипотезы.";
+    try {
+      const response = await fetch("/api/generate", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ mode: "ideas", prompt: request }) });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || "Не удалось создать радар.");
+      setResult(data.text);
+    } catch (e) { setError(e.message || "Ошибка создания радара."); }
+    finally { setRadarBusy(false); }
+  }
+
   useEffect(() => { if (tab === "YouTube Intelligence" && ytItems.length === 0 && !ytBusy && !ytError) refreshYouTube(); }, [tab]);
 
   async function refreshYouTube() {
@@ -148,6 +202,21 @@ export default function Home() {
           <div className="intel-feed-head"><div><div className="eyebrow">ОФИЦИАЛЬНЫЕ ИСТОЧНИКИ</div><h3>Последние обновления</h3></div><span className="intel-source">YouTube Official Blog ↗</span></div>
           <div className="intel-controls"><input aria-label="Поиск по публикациям" value={ytSearch} onChange={e=>setYtSearch(e.target.value)} placeholder="Поиск по заголовкам и описаниям…"/><span>{visibleYtItems.length} из {ytItems.length}</span></div>
           {ytBusy && ytItems.length===0 ? <div className="intel-loading"><i/> Получаю свежие публикации…</div> : visibleYtItems.length===0 ? <div className="empty">{ytItems.length===0?"Публикации пока не загружены. Нажми «Обновить ленту» или попробуй позже.":"Ничего не найдено. Измени поисковый запрос."}</div> : <div className="intel-feed">{visibleYtItems.map((item,i)=><article className="intel-item" key={item.link||i}><div className="intel-item-meta"><span>YOUTUBE BLOG</span><small>{item.date||"Официальная публикация"}</small></div><h3><a href={item.link} target="_blank" rel="noreferrer">{item.title}</a></h3>{item.summary && <p>{item.summary}</p>}<a className="intel-read" href={item.link} target="_blank" rel="noreferrer">Читать источник ↗</a></article>)}</div>}
+          <div className="intel-feed-head"><div><div className="eyebrow">CHANNEL WATCHLIST</div><h3>Мониторинг выбранных каналов</h3></div></div>
+          <p className="muted">Добавь до 8 Channel ID. Последние публичные видео загружаются из официальных YouTube RSS-лент. Список хранится в этом браузере.</p>
+          <div className="intel-controls">
+            <input aria-label="YouTube Channel ID" value={channelIdInput} onChange={e=>setChannelIdInput(e.target.value)} placeholder="UC… — YouTube Channel ID"/>
+            <button className="primary" onClick={addTrackedChannel} disabled={!channelIdInput.trim()}>Добавить канал</button>
+          </div>
+          {trackedChannels.length>0 && <div className="tracked-channels">{trackedChannels.map(id=><span className="tracked-channel" key={id}>{id}<button aria-label={"Удалить "+id} onClick={()=>setTrackedChannels(items=>items.filter(x=>x!==id))}>×</button></span>)}</div>}
+          <div className="intel-toolbar"><span className="muted">{channelVideos.length} видео из отслеживаемых каналов</span><button onClick={()=>refreshChannels()} disabled={channelBusy||trackedChannels.length===0}>{channelBusy?"Загружаю…":"↻ Обновить каналы"}</button></div>
+          {channelError && <div className="errorbox">{channelError}</div>}
+          {channelBusy && channelVideos.length===0 ? <div className="intel-loading">Загружаю видео каналов…</div> : channelVideos.length===0 ? <div className="empty">Добавь Channel ID, чтобы увидеть последние видео.</div> : <div className="intel-feed">{channelVideos.map((item,i)=><article className="intel-item" key={item.videoId||i}><div className="intel-item-meta"><span>{item.channelTitle}</span><small>{item.published||""}</small></div><h3><a href={item.link} target="_blank" rel="noreferrer">{item.title}</a></h3><a className="intel-read" href={item.link} target="_blank" rel="noreferrer">Открыть видео ↗</a></article>)}</div>}
+          <div className="intel-feed-head"><div><div className="eyebrow">EDITORIAL RADAR</div><h3>Радар идей для NEXORA</h3></div></div>
+          <p className="muted">AI предлагает темы для дальнейшей проверки. Это не live-тренды и не статистика YouTube.</p>
+          <button className="primary" onClick={generateTopicRadar} disabled={radarBusy}>{radarBusy?"Подбираю идеи…":"Сформировать радар идей →"}</button>
+          {error && <div className="errorbox">{error}</div>}
+          {result && <div className="result"><div className="resulthead"><b>EDITORIAL RADAR</b><button onClick={()=>navigator.clipboard?.writeText(result)}>Копировать</button></div><pre>{result}</pre><button onClick={save}>Сохранить в проекты</button></div>}
           <div className="intel-disclaimer"><b>Что важно знать</b><p>Эта вкладка отслеживает официальные публикации, а не внутренний алгоритм рекомендаций YouTube. Данные о просмотрах, CTR и удержании чужих каналов публично недоступны. Обновление ленты выполняется при открытии вкладки и по кнопке.</p></div>
         </section>}
         {tab==="Overview" && <>
