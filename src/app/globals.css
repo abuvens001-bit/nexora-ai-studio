@@ -54,3 +54,8 @@
 .intel-grid article p{margin-bottom:0}
 .workspace select,.intel-controls input{font:inherit}
 @media(max-width:700px){.intel-grid{grid-template-columns:1fr}.workspace{padding:18px}.workspace h2{font-size:25px}}
+
+/* YouTube Intelligence 2.0 channel watchlist */
+.tracked-channels{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+.tracked-channel{display:inline-flex;align-items:center;gap:9px;border:1px solid var(--line);background:#111e30;border-radius:8px;padding:7px 10px;color:#b9d8ff;font-size:11px;overflow-wrap:anywhere}
+.tracked-channel button{border:0;background:transparent;color:#f0a5ad;font-size:18px;line-height:1;cursor:pointer}
